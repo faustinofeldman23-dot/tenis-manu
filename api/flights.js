@@ -1,4 +1,4 @@
-// Aviones en vuelo: red comunitaria ADS-B de adsb.lol en las zonas de más tráfico del mundo
+// Aviones en vuelo: redes comunitarias ADS-B (adsb.lol y airplanes.live) en las zonas de más tráfico del mundo
 // (radio de 250 millas náuticas cada una). El CDN de Vercel guarda el resultado 60 s y lo
 // renueva solo en segundo plano (stale-while-revalidate), así los datos siempre están frescos.
 const ZONES = [
@@ -12,28 +12,24 @@ const ZONES = [
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 export default async function handler(req, res) {
-  const end = Date.now() + 54000, seen = new Map();
-  const get = async ([la, lo]) => {
+  const end = Date.now() + 48000, seen = new Map();
+  const add = list => { for (const a of list) { if (a.lat == null || a.lon == null || a.alt_baro === 'ground' || !a.hex) continue; seen.set(a.hex, a); } };
+  const get = async (url, [la, lo]) => {
     for (let i = 0; i < 3 && Date.now() < end; i++) {
       try {
-        const r = await fetch(`https://api.adsb.lol/v2/lat/${la}/lon/${lo}/dist/250`, { headers: { 'User-Agent': 'PlanetaEnVivo/1.1' }, signal: AbortSignal.timeout(10000) });
+        const r = await fetch(url(la, lo), { headers: { 'User-Agent': 'PlanetaEnVivo/1.1' }, signal: AbortSignal.timeout(10000) });
         if (r.status === 429) { await sleep(1500 * (i + 1)); continue; }
         return r.ok ? (await r.json()).ac || [] : [];
       } catch { await sleep(300); }
     }
     return [];
   };
-  // De a 3 zonas en paralelo: la API gratuita corta si se le pide muy rápido
+  // Dos redes comunitarias ADS-B gratuitas trabajan en paralelo sobre la misma lista de zonas:
+  // adsb.lol la toma desde el principio y airplanes.live desde el final (pide 1 por segundo).
   const queue = [...ZONES];
-  const worker = async () => {
-    while (queue.length && Date.now() < end) {
-      for (const a of await get(queue.shift())) {
-        if (a.lat == null || a.lon == null || a.alt_baro === 'ground' || !a.hex) continue;
-        seen.set(a.hex, a);
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: 3 }, worker));
+  const adsbLol = async () => { while (queue.length && Date.now() < end) add(await get((la, lo) => `https://api.adsb.lol/v2/lat/${la}/lon/${lo}/dist/250`, queue.shift())); };
+  const airplanesLive = async () => { while (queue.length && Date.now() < end) { const t = Date.now(); add(await get((la, lo) => `https://api.airplanes.live/v2/point/${la}/${lo}/250`, queue.pop())); await sleep(Math.max(0, 1100 - (Date.now() - t))); } };
+  await Promise.all([adsbLol(), adsbLol(), adsbLol(), airplanesLive()]);
   // [lat, lng, altura (m), rumbo (°), velocidad (m/s), vuelo, país, modelo]
   const states = [...seen.values()].map(a => [
     +a.lat.toFixed(3), +a.lon.toFixed(3),
