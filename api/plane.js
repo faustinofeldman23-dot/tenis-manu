@@ -1,3 +1,4 @@
+import { tr } from './_tr.js';
 // Datos extra de un avión: ruta (origen y destino), aerolínea y foto, desde adsbdb.com.
 // Se guarda 6 horas en el CDN para no pedir lo mismo dos veces.
 export default async function handler(req, res) {
@@ -11,10 +12,14 @@ export default async function handler(req, res) {
   ]);
   const fr = route?.response?.flightroute, a = ac?.response?.aircraft;
   const ap = x => x && { name: x.name, city: x.municipality, iata: x.iata_code, icao: x.icao_code, country: x.country_name, cc: x.country_iso_name, lat: x.latitude, lng: x.longitude };
+  const o = ap(fr?.origin), d = ap(fr?.destination);
+  // Nombres de aeropuertos y países en español
+  const [on, dn, oc, dc, ow] = await tr([o?.name, d?.name, o?.country, d?.country, a?.registered_owner_country_name]);
+  if (o) { o.name = on; o.country = oc; } if (d) { d.name = dn; d.country = dc; }
   res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400');
   res.status(200).json({
     airline: fr?.airline?.name || null,
-    origin: ap(fr?.origin), destination: ap(fr?.destination),
-    aircraft: a ? { type: a.type, maker: a.manufacturer, owner: a.registered_owner, ownerCountry: a.registered_owner_country_name, reg: a.registration, photo: a.url_photo_thumbnail || a.url_photo || null } : null,
+    origin: o, destination: d,
+    aircraft: a ? { type: a.type, maker: a.manufacturer, owner: a.registered_owner, ownerCountry: ow, reg: a.registration, photo: a.url_photo_thumbnail || a.url_photo || null } : null,
   });
 }

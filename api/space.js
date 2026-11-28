@@ -1,3 +1,4 @@
+import { tr, ORBITS, NATS } from './_tr.js';
 // Espacio en vivo: próximos lanzamientos de cohetes y personas en el espacio (The Space Devs)
 // y asteroides que pasan cerca de la Tierra (NASA/JPL). Se guarda 1 hora en el CDN.
 const diag = {};
@@ -37,6 +38,18 @@ export default async function handler(req, res) {
     });
   }
   // Si algo falló, no lo guardamos tanto tiempo en el CDN, así se reintenta pronto
+  // Todo en español
+  const STATUS = { 'Go for Launch': 'Listo para despegar', 'To Be Confirmed': 'A confirmar', 'To Be Determined': 'Fecha a definir', 'On Hold': 'En espera', 'Launch in Flight': 'En vuelo', 'Launch Successful': 'Lanzamiento exitoso', 'Launch Failure': 'Lanzamiento fallido', 'Partial Failure': 'Falla parcial', 'Payload Deployed': 'Carga desplegada' };
+  for (const l of launches) {
+    l.statusName = STATUS[l.statusName] || l.statusName; l.orbit = ORBITS[l.orbit] || l.orbit;
+    l.mission = l.mission.replace(/Unknown Payload/i, 'Carga desconocida'); l.name = l.name.replace(/Unknown Payload/i, 'Carga desconocida');
+    if (/^Details TBD\.?$/i.test(l.desc)) l.desc = 'Todavía no se conocen los detalles.';
+  }
+  for (const l of launches) for (const k of ['name', 'rocket', 'mission']) l[k] = l[k].replace(/Long March/g, 'Larga Marcha');
+  const [descs, places, orbits, provs] = await Promise.all([tr(launches.map(l => l.desc)), tr(launches.map(l => l.place)), tr(launches.map(l => l.orbit)), tr(launches.map(l => /^(SpaceX|Rocket Lab|Arianespace|Blue Origin|ExPace|CAS Space|Galactic Energy|LandSpace|ISRO|JAXA|Roscosmos|NASA|United Launch Alliance.*)$/.test(l.provider) ? '' : l.provider))]);
+  launches.forEach((l, i) => { l.desc = descs[i]; l.place = places[i]; l.orbit = orbits[i]; if (provs[i]) l.provider = provs[i]; });
+  const nats = await tr(people.map(p => p.nat.split(', ').map(n => NATS[n] || n).join(', ')));
+  people.forEach((p, i) => { p.nat = nats[i]; });
   const ok = launches.length || people.length || asteroids.length, partial = !launches.length || !people.length || !asteroids.length;
   res.setHeader('Cache-Control', !ok ? 'no-store' : partial ? 'public, max-age=120, s-maxage=600, stale-while-revalidate=3600' : 'public, max-age=600, s-maxage=3600, stale-while-revalidate=21600, stale-if-error=86400');
   const out = { time: Date.now(), launches, people, asteroids };

@@ -50,7 +50,27 @@ const aqiInfo = a => a == null ? ['—', '#8b97b5'] : a <= 50 ? ['Bueno', '#4ade
 const STOPS = [[1, [255, 224, 102]], [3, [255, 159, 67]], [5, [255, 77, 77]], [6, [214, 36, 122]], [7, [142, 27, 255]]];
 const magRGB = m => { m = Math.max(1, Math.min(7, m)); for (let i = 1; i < STOPS.length; i++) if (m <= STOPS[i][0]) { const [a, ca] = STOPS[i - 1], [b, cb] = STOPS[i], t = (m - a) / (b - a); return ca.map((v, k) => Math.round(v + (cb[k] - v) * t)); } return STOPS[4][1]; };
 const magColor = (m, al = 1) => `rgba(${magRGB(m).join(',')},${al})`;
-const dirES = s => s.replace(/(\d+) km ([NSEW]{1,3}) of /, (_, k, d) => `${k} km al ${d.replace(/W/g, 'O')} de `);
+// Lugares de los sismos (USGS) al español: direcciones, regiones y países
+const CARD = { N: 'norte', S: 'sur', E: 'este', W: 'oeste', NE: 'noreste', NW: 'noroeste', SE: 'sureste', SW: 'suroeste', NNE: 'nor-noreste', NNW: 'nor-noroeste', ENE: 'este-noreste', ESE: 'este-sureste', SSE: 'sur-sureste', SSW: 'sur-suroeste', WSW: 'oeste-suroeste', WNW: 'oeste-noroeste' };
+const ADJ = { central: 'centro', northern: 'norte', southern: 'sur', eastern: 'este', western: 'oeste' };
+const PLACE_ES = [
+  [/\bthe /gi, ''],
+  [/\bMid-Atlantic Ridge\b/g, 'Dorsal Mesoatlántica'], [/\bEast Pacific Rise\b/g, 'Dorsal del Pacífico Oriental'], [/\bSouthwest Indian Ridge\b/g, 'Dorsal Índica Suroccidental'], [/\bCentral Indian Ridge\b/g, 'Dorsal Índica Central'], [/\bPacific-Antarctic Ridge\b/g, 'Dorsal Pacífico-Antártica'], [/\bReykjanes Ridge\b/g, 'Dorsal de Reykjanes'],
+  [/\bnear (?:north |south |east |west )?coast of\b/gi, 'cerca de la costa de'], [/\boff (?:north |south |east |west )?coast of\b/gi, 'frente a la costa de'], [/\b(north|south|east|west)(?:ern)? of\b/gi, (m, d) => 'al ' + { north: 'norte', south: 'sur', east: 'este', west: 'oeste' }[d.toLowerCase()] + ' de'],
+  [/\b((?:[A-Z][\w'-]*\s)+)Islands\b/g, (m, x) => 'Islas ' + x.trim()], [/\b((?:[A-Z][\w'-]*\s)+)Island\b/g, (m, x) => 'Isla ' + x.trim()], [/\b((?:[A-Z][\w'-]*\s)+)Peninsula\b/g, (m, x) => 'Península de ' + x.trim()], [/\b((?:[A-Z][\w'-]*\s)+)Sea\b/g, (m, x) => 'Mar de ' + x.trim()], [/\b((?:[A-Z][\w'-]*\s)+)Trench\b/g, (m, x) => 'Fosa de ' + x.trim()],
+  [/\bGulf of\b/g, 'Golfo de'], [/\bIslands\b/g, 'Islas'],
+  [/\bFiji\b/g, 'Fiyi'], [/\bJapan\b/g, 'Japón'], [/\bPhilippines\b/g, 'Filipinas'], [/\bPeru\b/g, 'Perú'], [/\bMexico\b/g, 'México'], [/\bTurkey\b|\bTürkiye\b/g, 'Turquía'], [/\bGreece\b/g, 'Grecia'], [/\bIran\b/g, 'Irán'], [/\bPapua New Guinea\b/g, 'Papúa Nueva Guinea'], [/\bNew Zealand\b/g, 'Nueva Zelanda'], [/\bSolomon\b/g, 'Salomón'], [/\bRussia\b/g, 'Rusia'], [/\bTaiwan\b/g, 'Taiwán'], [/\bAfghanistan\b/g, 'Afganistán'], [/\bPakistan\b/g, 'Pakistán'], [/\bTajikistan\b/g, 'Tayikistán'], [/\bKyrgyzstan\b/g, 'Kirguistán'], [/\bKazakhstan\b/g, 'Kazajistán'], [/\bItaly\b/g, 'Italia'], [/\bSpain\b/g, 'España'], [/\bIceland\b/g, 'Islandia'], [/\bGreenland\b/g, 'Groenlandia'], [/\bNorway\b/g, 'Noruega'], [/\bAlgeria\b/g, 'Argelia'], [/\bMorocco\b/g, 'Marruecos'], [/\bEthiopia\b/g, 'Etiopía'], [/\bKenya\b/g, 'Kenia'], [/\bDominican Republic\b/g, 'República Dominicana'], [/\bHaiti\b/g, 'Haití'], [/\bPanama\b/g, 'Panamá'], [/\bBrazil\b/g, 'Brasil'], [/\bMalaysia\b/g, 'Malasia'], [/\bNew Caledonia\b/g, 'Nueva Caledonia'], [/\bFrench Polynesia\b/g, 'Polinesia Francesa'], [/\bSouth Sandwich\b/g, 'Sandwich del Sur'], [/\bSouth Georgia\b/g, 'Georgia del Sur'], [/\bNorthern Mariana\b/g, 'Marianas del Norte'], [/\bMariana\b/g, 'Marianas'], [/\bAleutian\b/g, 'Aleutianas'], [/\bKuril\b/g, 'Kuriles'], [/\bCaribbean\b/g, 'Caribe'], [/\bAtlantic Ocean\b/g, 'océano Atlántico'], [/\bPacific Ocean\b/g, 'océano Pacífico'], [/\bIndian Ocean\b/g, 'océano Índico'], [/\bHawaii\b/g, 'Hawái'], [/\bSouth Africa\b/g, 'Sudáfrica'], [/\bEgypt\b/g, 'Egipto'], [/\bSaudi Arabia\b/g, 'Arabia Saudita'], [/\bIraq\b/g, 'Irak'], [/\bSyria\b/g, 'Siria'], [/\bLebanon\b/g, 'Líbano'], [/\bCyprus\b/g, 'Chipre'], [/\bCroatia\b/g, 'Croacia'], [/\bRomania\b/g, 'Rumania'], [/\bGermany\b/g, 'Alemania'], [/\bFrance\b/g, 'Francia'], [/\bSwitzerland\b/g, 'Suiza'], [/\bAntarctica\b/g, 'Antártida'], [/\bOregon\b/g, 'Oregón'],
+  [/, CA$/, ', California'], [/, AK$/, ', Alaska'], [/, NV$/, ', Nevada'], [/, HI$/, ', Hawái'], [/, WA$/, ', Washington'], [/, OR$/, ', Oregón'], [/, UT$/, ', Utah'], [/, MT$/, ', Montana'], [/, ID$/, ', Idaho'], [/, WY$/, ', Wyoming'], [/, OK$/, ', Oklahoma'], [/, TX$/, ', Texas'], [/, NM$/, ', Nuevo México'], [/, PR$/, ', Puerto Rico'], [/, B\.C\., MX$/, ', Baja California, México'], [/, MX$/, ', México'], [/, KS$/, ', Kansas'], [/, CO$/, ', Colorado'], [/, AZ$/, ', Arizona'], [/, TN$/, ', Tennessee'], [/, MO$/, ', Misuri'], [/, AR$/, ', Arkansas'], [/, SC$/, ', Carolina del Sur'], [/, NC$/, ', Carolina del Norte'], [/, NY$/, ', Nueva York'], [/, ME$/, ', Maine'], [/, IL$/, ', Illinois'], [/, KY$/, ', Kentucky'], [/, CAN$|, Canada$/, ', Canadá'],
+  [/^(.+) region$/, (m, x) => 'región de ' + x],
+  [/\bde Islas\b/g, 'de las Islas'], [/\bde Isla\b/g, 'de la Isla'],
+];
+const dirES = s => {
+  if (!s) return s;
+  let t = s.replace(/^(\d+(?:\.\d+)?) km ([NSEW]{1,3}) of /, (_, k, d) => `${k} km al ${CARD[d] || d} de `), adj = '';
+  t = t.replace(/^(central|northern|southern|eastern|western) /i, (m, a) => { adj = ADJ[a.toLowerCase()]; return ''; });
+  for (const [re, to] of PLACE_ES) t = t.replace(re, to);
+  return adj ? `${t} (${adj})` : t;
+};
 
 // Regiones para decir "dónde hay" aviones
 const REGIONS = [
@@ -295,13 +315,13 @@ async function loadQuakes() {
 // ---------- Datos: eventos naturales (NASA EONET) ----------
 async function loadEvents() {
   try {
-    const d = await getJSON('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=21', 30000);
+    const d = await getJSON('/api/events', 40000);
     S.events = d.events.map(e => {
       const g = e.geometry, last = g[g.length - 1], cat = e.categories[0]?.id;
       let [lng, lat] = last.type === 'Point' ? last.coordinates : avg(last.coordinates[0]);
       const [icon, name] = EV[cat] || ['📍', e.categories[0]?.title || 'Evento'];
       const track = cat === 'severeStorms' && g.length > 1 ? g.filter(x => x.type === 'Point').map(x => [x.coordinates[1], x.coordinates[0], .004]) : null;
-      return { kind: 'event', id: e.id, cat, icon, catName: name, title: e.title, lat, lng, time: Date.parse(last.date), start: Date.parse(g[0].date), mag: last.magnitudeValue, magUnit: last.magnitudeUnit, url: e.sources?.[0]?.url, source: e.sources?.[0]?.id, track, tip: `${name}: ${e.title}` };
+      return { kind: 'event', id: e.id, cat, icon, catName: name, title: e.title, lat, lng, time: Date.parse(last.date), start: Date.parse(g[0].date), mag: last.magnitudeValue, magUnit: ({ kts: 'nudos', acres: 'acres', hectares: 'hectáreas', 'NM^2': 'millas náuticas²' })[last.magnitudeUnit] || last.magnitudeUnit, url: e.sources?.[0]?.url, source: e.sources?.[0]?.id, track, tip: `${name}: ${e.title}` };
     }).sort((a, b) => b.time - a.time);
     S.fires = S.events.filter(e => e.cat === 'wildfires');
     S.upd.eventos = Date.now();
@@ -332,13 +352,9 @@ async function loadNews() {
   renderHtml(); afterData();
 }
 async function loadWiki() {
-  const d = new Date(), p = `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCDate()).padStart(2, '0')}`;
-  const strip = h => h.replace(/<!--.*?-->/g, '').replace(/<[^>]+>/g, '').trim();
   try {
-    const [en, es] = await Promise.all([getJSON('https://api.wikimedia.org/feed/v1/wikipedia/en/featured/' + p).catch(() => ({})), getJSON('https://api.wikimedia.org/feed/v1/wikipedia/es/featured/' + p).catch(() => ({}))]);
-    S.wiki = (en.news || []).map(n => ({ text: strip(n.story), link: n.links?.[0]?.content_urls?.desktop?.page, img: n.links?.find(l => l.thumbnail)?.thumbnail?.source }));
-    S.otd = (es.onthisday || en.onthisday || []).slice(0, 6).map(o => ({ year: o.year, text: o.text }));
-    S.mostread = (es.mostread?.articles || []).slice(0, 8).map(a => ({ title: a.normalizedtitle, views: a.views, url: a.content_urls?.desktop?.page, desc: a.description }));
+    const d = await getJSON('/api/wiki', 40000);
+    S.wiki = d.news || []; S.otd = d.otd || []; S.mostread = d.mostread || [];
     renderNews(); renderStats();
   } catch (e) { console.warn('wiki', e); }
 }
@@ -482,14 +498,14 @@ function launchHTML(l) {
     <div class="d-text">📍 ${esc(l.pad)}${l.place ? ', ' + esc(l.place) : ''} ${l.cc ? flag(l.cc) : ''}</div>
     ${l.desc ? `<div class="d-text">${esc(l.desc)}</div>` : ''}
     ${l.video ? `<a class="d-link" href="${esc(l.video)}" target="_blank" rel="noopener">▶ Ver la transmisión en vivo ↗</a>` : ''}
-    <div class="d-text" style="color:var(--muted);font-size:12px">Datos de The Space Devs. Los horarios de lanzamiento cambian seguido.</div>`;
+    <div class="d-text" style="color:var(--muted);font-size:12px">Datos de The Space Devs, traducidos al español. Los horarios de lanzamiento cambian seguido.</div>`;
 }
 function spaceHTML() {
   let h = '';
   const ls = (S.launches || []).slice(0, 5);
   if (ls.length) h += `<div class="section-title">🚀 Próximos lanzamientos de cohetes</div>` + ls.map(l => `<button class="item" data-id="${esc(l.id)}"><span class="ic" style="background:#ff8fd11c">🚀</span><span class="tx"><span class="t1">${esc(l.mission || l.name)}</span><span class="t2"><span>${esc(l.rocket)} · ${l.cc ? flag(l.cc) : ''} ${esc(l.place.split(',')[0] || l.pad)}</span><b class="mono" style="color:#ff8fd1" data-cd="${esc(l.net)}">${cdText(l.net)}</b></span></span></button>`).join('');
   const pp = S.people || [];
-  if (pp.length) h += `<div class="section-title">👨‍🚀 Ahora hay ${pp.length} personas en el espacio</div><div class="astros">${pp.map(a => `<div class="astro">${a.img ? `<img src="${esc(a.img)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'👨‍🚀'}))">` : '<span>👨‍🚀</span>'}<b>${esc(a.name)}</b><small>${esc(a.agency || a.nat || '')}</small></div>`).join('')}</div>`;
+  if (pp.length) h += `<div class="section-title">👨‍🚀 Ahora hay ${pp.length} personas en el espacio</div><div class="astros">${pp.map(a => `<div class="astro">${a.img ? `<img src="${esc(a.img)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'👨‍🚀'}))">` : '<span>👨‍🚀</span>'}<b>${esc(a.name)}</b><small>${esc([a.agency, a.nat].filter(Boolean).join(' · '))}</small></div>`).join('')}</div>`;
   const as = (S.asteroids || []).slice(0, 6);
   if (as.length) h += `<div class="section-title">☄️ Asteroides que pasan cerca de la Tierra</div>` + as.map(a => { const dt = new Date(a.date.replace(/-(\w{3})-/, (m, mo) => '-' + ({ Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12' }[mo]) + '-').replace(' ', 'T') + 'Z');
     return `<div class="item"><span class="ic" style="background:#ffb3471a">☄️</span><span class="tx"><span class="t1">${esc(a.name)}${a.size ? ` · ~${a.size >= 1000 ? (a.size / 1000).toFixed(1).replace('.', ',') + ' km' : fmt(a.size) + ' m'}` : ''}</span><span class="t2"><span>${isNaN(dt) ? esc(a.date) : dt.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}</span><span>a ${String(a.lunar).replace('.', ',')} veces la distancia a la Luna</span><span>${fmt(a.kms * 3600)} km/h</span></span><span class="ast-bar"><i style="width:${Math.max(3, Math.min(100, 100 - a.lunar * 4))}%"></i></span></span></div>`; }).join('');
@@ -738,7 +754,7 @@ for (const id of ['#feed', '#news', '#cities']) $(id).addEventListener('click', 
 function renderNews() {
   let h = '';
   if (S.news.length) h += `<div class="section-title">Últimas noticias del mundo</div>` + S.news.slice(0, 60).map(itemHTML).join('');
-  if (S.wiki.length) h += `<div class="section-title">Titulares del mundo · Wikipedia (inglés)</div>` + S.wiki.map(w => `<a class="item" href="${esc(w.link)}" target="_blank" rel="noopener">${w.img ? `<img class="th" src="${esc(w.img)}" alt="" loading="lazy">` : '<span class="ic">🌐</span>'}<span class="tx"><span class="t1" style="-webkit-line-clamp:4">${esc(w.text)}</span></span></a>`).join('');
+  if (S.wiki.length) h += `<div class="section-title">Titulares del mundo · Wikipedia</div>` + S.wiki.map(w => `<a class="item" href="${esc(w.link)}" target="_blank" rel="noopener">${w.img ? `<img class="th" src="${esc(w.img)}" alt="" loading="lazy">` : '<span class="ic">🌐</span>'}<span class="tx"><span class="t1" style="-webkit-line-clamp:4">${esc(w.text)}</span></span></a>`).join('');
   $('#news').innerHTML = h || '<div class="empty">Buscando noticias…</div>';
 }
 function renderCities() {
