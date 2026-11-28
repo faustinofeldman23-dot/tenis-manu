@@ -153,6 +153,23 @@ section{position:relative}
 @keyframes steam{to{stroke-dashoffset:-32}}
 .sun{animation:spin 30s linear infinite;transform-origin:center;transform-box:fill-box}
 
+/* fotos */
+.fotos{background:var(--noche);padding-block:0 clamp(70px,10vw,140px);overflow:hidden}
+.reel{display:flex;gap:clamp(12px,1.6vw,20px);overflow-x:auto;padding:30px var(--gr) 30px var(--gx);scroll-snap-type:x mandatory;scrollbar-width:none;cursor:grab}
+.reel::-webkit-scrollbar{display:none}
+.reel.drag{cursor:grabbing;scroll-snap-type:none}
+.shot{flex:0 0 clamp(220px,24vw,320px);aspect-ratio:9/16;max-width:100%;margin:0;border-radius:20px;overflow:hidden;position:relative;scroll-snap-align:center;transform:rotate(var(--r,0deg));transition:transform .4s cubic-bezier(.2,.9,.2,1);background:var(--bg2,#141C63)}
+.shot:hover{transform:rotate(0) scale(1.03);z-index:2}
+.shot img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.shot figcaption{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;gap:8px;align-items:end;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.shot figcaption b{font-family:var(--display);font-weight:800;font-size:1.5rem;line-height:.95;text-transform:uppercase}
+.shot .ph{display:none}
+.shot.empty img{display:none}
+.shot.empty .ph{display:flex;position:absolute;inset:0;flex-direction:column;justify-content:center;align-items:center;gap:8px;text-align:center;padding:20px;border:2px dashed rgba(236,239,248,.35);border-radius:20px;color:var(--hielo)}
+.shot.empty .ph svg{width:44px;height:44px;opacity:.7}
+.shot.empty figcaption{text-shadow:none}
+.fotos-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+
 /* agenda tickets */
 .agenda{background:var(--hielo);color:var(--tinta);padding-block:clamp(70px,10vw,140px)}
 .agenda .sec-head h2 em{color:var(--cobalto)}
@@ -424,6 +441,22 @@ footer .mega span{animation:none!important}
     </div>
   </section>
 
+  <section class="fotos" id="fotos">
+    <div class="wrap fotos-head">
+      <div class="sec-head" style="margin:0"><h2>Así se vive<br><em>Cosme</em></h2></div>
+      <p class="mono" style="opacity:.7;margin:0">Arrastrá para ver más →</p>
+    </div>
+    <div class="reel" id="reel">
+      <figure class="shot" style="--r:-3deg;--bg2:#F7C531"><img src="assets/fotos/1.jpg" alt="Salón de Cosme Alberdi"><div class="ph"></div><figcaption><b>El salón</b><span class="mono">Alberdi</span></figcaption></figure>
+      <figure class="shot" style="--r:2deg;--bg2:#FFB547"><img src="assets/fotos/2.jpg" alt="Desayuno en Cosme Alberdi"><div class="ph"></div><figcaption><b>Desayuno</b><span class="mono">08:00</span></figcaption></figure>
+      <figure class="shot" style="--r:-1.5deg;--bg2:#FF5B36"><img src="assets/fotos/3.jpg" alt="Sushi libre en Cosme"><div class="ph"></div><figcaption><b>Sushi libre</b><span class="mono">Alberdi</span></figcaption></figure>
+      <figure class="shot" style="--r:3deg;--bg2:#2438DB"><img src="assets/fotos/4.jpg" alt="Atardecer en Cosme Río frente al puente"><div class="ph"></div><figcaption><b>Atardecer</b><span class="mono">Río · 18:00</span></figcaption></figure>
+      <figure class="shot" style="--r:-2deg;--bg2:#6A5CE0"><img src="assets/fotos/5.jpg" alt="Tragos en la barra de Cosme Río"><div class="ph"></div><figcaption><b>La barra</b><span class="mono">Río</span></figcaption></figure>
+      <figure class="shot" style="--r:1.5deg;--bg2:#141C63"><img src="assets/fotos/6.jpg" alt="DJ en Cosme Beats"><div class="ph"></div><figcaption><b>Cosme Beats</b><span class="mono">Río</span></figcaption></figure>
+      <figure class="shot" style="--r:-3deg;--bg2:#0A0D22"><img src="assets/fotos/7.jpg" alt="Festejo bailando en Cosme"><div class="ph"></div><figcaption><b>Se baila</b><span class="mono">05:30</span></figcaption></figure>
+    </div>
+  </section>
+
   <section class="agenda" id="agenda">
     <div class="wrap">
       <div class="sec-head">
@@ -649,6 +682,16 @@ footer .mega span{animation:none!important}
     const t0=performance.now();(function f(t){const p=Math.min(1,(t-t0)/1200);el.textContent=Math.round(to*(1-Math.pow(1-p,3)))+suf;if(p<1)requestAnimationFrame(f)})(t0);}
   counters.forEach(c=>c.textContent=c.dataset.count+(c.dataset.suffix||''));
   if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){count(e.target);io.unobserve(e.target)}}),{threshold:.6});counters.forEach(c=>io.observe(c));}
+
+  // fotos: si falta la imagen, muestra qué archivo poner
+  document.querySelectorAll('.shot').forEach(fig=>{const img=fig.querySelector('img'),ph=fig.querySelector('.ph');
+    const file=img.getAttribute('src');
+    ph.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 17l-5-5-8 7"/></svg><span class="mono">Poné la foto en<br>'+file+'</span>';
+    const fail=()=>fig.classList.add('empty');img.addEventListener('error',fail);if(img.complete&&!img.naturalWidth)fail();});
+  const reel=$('reel');let down=false,sx=0,sl=0;
+  reel.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;down=true;sx=e.clientX;sl=reel.scrollLeft;reel.classList.add('drag')});
+  addEventListener('pointermove',e=>{if(down)reel.scrollLeft=sl-(e.clientX-sx)});
+  addEventListener('pointerup',()=>{down=false;reel.classList.remove('drag')});
 
   // rayos + eq
   const rays=$('rays');for(let i=0;i<10;i++){const a=i/10*Math.PI*2,l=document.createElementNS('http://www.w3.org/2000/svg','line');
