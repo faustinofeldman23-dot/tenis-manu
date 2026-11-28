@@ -132,6 +132,14 @@ export default function App() {
         <div className="mobile-account">
           <Account />
         </div>
+        {mode === 'local' && (
+          <div className="banner demo">
+            Estás viendo una demo con datos de ejemplo.{' '}
+            <a href="https://saque-club.vercel.app" target="_blank" rel="noreferrer">
+              Creá tu club gratis en saque-club.vercel.app →
+            </a>
+          </div>
+        )}
         {notice && <div className="banner warn">{notice}</div>}
         {readOnly && !notice && (
           <div className="banner">

@@ -477,3 +477,4 @@ h4 { font-size: 0.95rem; margin: 1rem 0 0.4rem; }
 .invite-card .row > * { flex: 0 0 auto; }
 .invite-link { font-size: 0.82rem; color: var(--ink-2); word-break: break-all; margin: 0.2rem 0 0.6rem; }
 @media (max-width: 760px) { .invite-card { grid-template-columns: 1fr; } }
+.banner.demo { background: var(--green); color: #f2f5ee; } .banner.demo a { color: var(--ball); font-weight: 600; }

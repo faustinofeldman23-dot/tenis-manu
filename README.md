@@ -11,15 +11,38 @@ App web (funciona en celular y compu) para que un club de tenis o pádel deje de
 | **Ranking** | Ranking **ELO** automático (ganarle a uno mejor suma más), categorías de Primera a Quinta, racha, historial, gráfico de evolución y mano a mano. | Genera comunidad y hace que la gente vuelva. |
 | **Club** | — | Cobrado hoy y en el mes, ocupación con tendencia, **cobros pendientes** con botón "Cobrar", ingresos de 14 días, **mapa de calor** de horarios, mejores clientes, gestión de canchas y precios, exportación a CSV. |
 
+## App publicada
+
+**https://saque-club.vercel.app**
+
+1. Cada persona crea su cuenta con email y contraseña.
+2. Quien administra un club lo crea ("Crear un club") y arranca con 2 canchas que puede editar.
+3. En **Club → Invitá a los socios** copia el link (o el código de 6 letras) y lo manda por WhatsApp.
+4. Quien abre el link crea su cuenta, entra directo a ese club y arma su perfil de jugador.
+5. Cada club ve solo sus propios datos. Una persona puede estar en varios clubes ("Cambiar de club").
+
 ## Cómo correrla
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
-npm run build    # genera /dist para subir a Vercel, Netlify, etc.
+npm run dev                 # usa Supabase (archivo .env.production / .env)
+npx vite --mode demo        # demo con datos de ejemplo, sin cuentas
+npm run build               # genera /dist (Vercel compila esto solo)
 ```
 
-Trae datos de demo (un club con 4 canchas y 14 jugadores). Se guardan en el navegador y se restauran desde **Club → Restaurar datos de demo**. Desde la barra lateral podés "jugar como" cualquier jugador para probar la app.
+### Dónde se guardan los datos (`VITE_BACKEND`)
+
+| Modo | Para qué |
+|---|---|
+| `supabase` | Producción: cuentas con email, Postgres, tiempo real, un club por grupo de socios con seguridad por fila (RLS). |
+| `local` (por defecto) | Demo con datos de ejemplo en el navegador. |
+| `artifact` | Base compartida dentro de un link de claude.ai. |
+
+### Base de datos (Supabase, proyecto `saque`)
+
+Tablas `clubs`, `club_members`, `courts`, `players`, `bookings`, `matches` y `open_matches`. Cada socio
+puede ver y editar todo lo de los clubes a los que pertenece y nada de los demás. Las funciones
+`create_club`, `join_club` y `club_preview` crean clubes y suman socios por código.
 
 ## Modelo de negocio
 
@@ -30,10 +53,10 @@ Trae datos de demo (un club con 4 canchas y 14 jugadores). Se guardan en el nave
 
 ## Próximos pasos para producción
 
-1. **Backend y login:** pasar el `store` a Supabase (Postgres + auth por teléfono). Toda la lógica ya está aislada en `src/store.tsx` y `src/lib.ts`.
+1. ~~Backend y login~~ ✅ Listo con Supabase.
 2. **Pagos:** Mercado Pago Checkout Pro para pagar la seña al reservar.
 3. **Recordatorios por WhatsApp** 2 horas antes del turno (API de WhatsApp Business).
-4. **Multi-club:** cada club con su link `saque.app/club-manu`.
+4. ~~Multi-club~~ ✅ Listo: cada club con su link de invitación.
 5. **Torneos:** cuadros automáticos que usan el ranking para armar los cabezas de serie.
 
 ## Stack
