@@ -44,5 +44,6 @@ export default async function handler(req, res) {
   ]);
   res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=600, stale-if-error=86400');
   if (!states.length) { res.setHeader('Cache-Control', 'no-store'); return res.status(503).json({ error: 'sin datos', states: [], time: Math.floor(Date.now() / 1000) }); }
+  if (new URL(req.url, 'http://x').searchParams.has('resumen')) return res.status(200).json({ time: Math.floor(Date.now() / 1000), aviones: states.length, ejemplo: states.slice(0, 3) });
   res.status(200).json({ time: Math.floor(Date.now() / 1000), states });
 }

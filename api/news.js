@@ -33,5 +33,6 @@ export default async function handler(req, res) {
   const day = Date.now() - 2 * 864e5;
   const articles = all.filter(a => Date.parse(a.time) > day).sort((a, b) => Date.parse(b.time) - Date.parse(a.time)).slice(0, 150);
   res.setHeader('Cache-Control', articles.length ? 'public, max-age=60, s-maxage=300, stale-while-revalidate=1800, stale-if-error=86400' : 'no-store');
+  if (new URL(req.url, 'http://x').searchParams.has('resumen')) return res.status(200).json({ notas: articles.length, porMedio: Object.fromEntries(FEEDS.map(([f]) => [f, articles.filter(a => a.domain === f).length])), ejemplo: articles.slice(0, 2) });
   res.status(articles.length ? 200 : 503).json({ time: Date.now(), articles });
 }
