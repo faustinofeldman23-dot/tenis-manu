@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cosme Rosario</title>
-<meta name="description" content="Cosme Alberdi y Cosme Río. Desayunos, almuerzos, cenas, tragos y música en Rosario.">
+<meta name="description" content="Cosme Alberdi y Cosme Río. Desayunos, almuerzos, cenas, tragos, festejos y noches que terminan bailando en Rosario.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;800;900&family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@100..900&family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-/* Concepto: un día entero en Rosario, de la mañana amarilla de Alberdi a la noche azul frente al puente. Tipografía portuaria gigante, stickers, grano. */
+/* Concepto: Cosme abre a las 08:00 en Alberdi y cierra a las 05:30 bailando. La web es ese reloj: modo día (yema) y modo noche (cobalto/río). */
 :root{
   --cobalto:#2438DB;
   --noche:#0B1038;
@@ -17,12 +17,12 @@
   --hielo:#ECEFF8;
   --tinta:#0A0D22;
   --brasa:#FF5B36;
-  --display:"Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
-  --serif:"Instrument Serif", "Times New Roman", Georgia, serif;
-  --body:"Hanken Grotesk", "Helvetica Neue", Arial, sans-serif;
-  --mono:"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --gx:max(16px, env(safe-area-inset-left, 0px));
-  --gr:max(16px, env(safe-area-inset-right, 0px));
+  --display:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;
+  --serif:"Instrument Serif","Times New Roman",Georgia,serif;
+  --body:"Hanken Grotesk","Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --gx:max(16px,env(safe-area-inset-left,0px));
+  --gr:max(16px,env(safe-area-inset-right,0px));
   color-scheme:dark;
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -32,143 +32,190 @@ img,svg,canvas{max-width:100%;display:block}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--yema);outline-offset:3px;border-radius:4px}
 .wrap{padding-left:var(--gx);padding-right:var(--gr);max-width:1440px;margin:0 auto}
-.mono{font-family:var(--mono);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase}
+.mono{font-family:var(--mono);font-size:.76rem;letter-spacing:.06em;text-transform:uppercase}
 .serif{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.01em}
 
+/* loader: el reloj de Cosme */
+.loader{position:fixed;inset:0;z-index:200;background:var(--yema);color:var(--tinta);display:grid;place-items:center;transition:transform .9s cubic-bezier(.8,0,.2,1)}
+.loader.out{transform:translateY(-100%)}
+.loader .t{font-family:var(--display);font-weight:900;font-size:clamp(6rem,26vw,22rem);line-height:.8;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.loader .l{position:absolute;bottom:max(24px,env(safe-area-inset-bottom,0px));left:var(--gx);right:var(--gr);display:flex;justify-content:space-between}
+.no-js .loader{display:none}
+
 /* grano */
-.grain{position:fixed;inset:-50%;z-index:90;pointer-events:none;opacity:.11;mix-blend-mode:overlay;animation:grain 1s steps(6) infinite;
+.grain{position:fixed;inset:-50%;z-index:90;pointer-events:none;opacity:.12;mix-blend-mode:overlay;animation:grain 1s steps(6) infinite;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-4%,3%)}40%{transform:translate(3%,-5%)}60%{transform:translate(-2%,6%)}80%{transform:translate(5%,1%)}100%{transform:translate(0,0)}}
 
 /* cursor */
-.cursor{position:fixed;left:0;top:0;width:14px;height:14px;border-radius:50%;background:var(--yema);z-index:100;pointer-events:none;mix-blend-mode:difference;transform:translate(-50%,-50%);transition:width .25s,height .25s;display:none}
-.cursor.big{width:64px;height:64px}
-@media (hover:hover) and (pointer:fine){.cursor{display:block}}
+.cursor{position:fixed;left:0;top:0;width:14px;height:14px;border-radius:50%;background:var(--yema);z-index:150;pointer-events:none;mix-blend-mode:difference;transition:width .25s,height .25s;display:none;font:700 11px var(--mono);color:var(--tinta);align-items:center;justify-content:center;text-transform:uppercase;letter-spacing:.05em}
+.cursor.big{width:70px;height:70px}
+@media (hover:hover) and (pointer:fine){.cursor{display:flex}}
 
 /* nav */
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--cobalto)}
-.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--cobalto);border-bottom:1px solid rgba(236,239,248,.18)}
-.nav .wrap{display:flex;align-items:center;gap:20px;height:60px}
-.logo{font-family:var(--display);font-weight:900;font-size:1.7rem;letter-spacing:.02em;text-decoration:none;line-height:1}
-.logo span{color:var(--yema)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--tinta)}
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--tinta);color:var(--hielo)}
+.nav .wrap{display:flex;align-items:center;gap:20px;height:62px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand img{height:40px;width:40px;border-radius:50%;object-fit:cover}
+.wordmark{font-family:var(--display);font-weight:900;font-size:1.8rem;letter-spacing:.04em;line-height:1}
+.wordmark i{font-style:normal;color:var(--yema)}
 .nav ul{display:flex;gap:22px;list-style:none;margin:0 auto;padding:0}
-.nav ul a{text-decoration:none;font-weight:500;font-size:.95rem;opacity:.85}
+.nav ul a{text-decoration:none;font-weight:500;font-size:.95rem;opacity:.8}
 .nav ul a:hover{opacity:1;color:var(--yema)}
-.clock{font-family:var(--mono);font-size:.75rem;opacity:.8;white-space:nowrap}
-.btn{display:inline-flex;align-items:center;gap:8px;background:var(--yema);color:var(--tinta);font-weight:700;text-decoration:none;border:0;cursor:pointer;font:700 .95rem var(--body);padding:11px 18px;border-radius:999px;transition:transform .2s, background .2s}
-.btn:hover{transform:rotate(-3deg) scale(1.04)}
+.clock{font-family:var(--mono);font-size:.74rem;opacity:.75;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--yema);color:var(--tinta);text-decoration:none;border:0;cursor:pointer;font:700 .95rem var(--body);padding:12px 18px;border-radius:999px;transition:transform .2s;white-space:nowrap}
+.btn:hover{transform:rotate(-3deg) scale(1.05)}
+.btn.dark{background:var(--tinta);color:var(--yema)}
 .btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
-@media (max-width:860px){.nav ul,.clock{display:none}.nav .wrap{justify-content:space-between}}
+.btn svg{width:18px;height:18px}
+@media (max-width:900px){.nav ul,.clock{display:none}.nav .wrap{justify-content:space-between}}
 
-/* hero */
-.hero{background:var(--cobalto);position:relative;overflow:hidden;padding-block:clamp(28px,5vw,56px) 0}
-.hero-top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end}
-.hero-top p{margin:0;max-width:30ch;font-size:clamp(1.4rem,2.6vw,2.2rem);line-height:1.1}
-.hero-top .mono{opacity:.75}
-.mega{font-family:var(--display);font-weight:900;color:var(--yema);line-height:.78;font-size:clamp(7rem,31vw,30rem);letter-spacing:-.01em;margin:clamp(16px,3vw,32px) 0 0;display:flex;justify-content:space-between;user-select:none}
-.mega span{display:inline-block;animation:rise .9s cubic-bezier(.2,.9,.2,1.05) both}
-.mega span:nth-child(2){animation-delay:.06s}.mega span:nth-child(3){animation-delay:.12s}.mega span:nth-child(4){animation-delay:.18s}.mega span:nth-child(5){animation-delay:.24s}
-@keyframes rise{from{transform:translateY(40%) rotate(4deg)}to{transform:none}}
-.sticker{position:absolute;right:clamp(16px,8vw,140px);top:clamp(130px,17vw,220px);width:clamp(110px,13vw,170px);aspect-ratio:1;max-width:100%;z-index:3}
+/* hero con modo dia/noche */
+.hero{--hbg:var(--yema);--hfg:var(--tinta);--hmega:var(--cobalto);--hcard:var(--tinta);--hcardfg:var(--yema);
+  background:var(--hbg);color:var(--hfg);position:relative;overflow:hidden;padding-block:clamp(20px,4vw,44px) 0;transition:background .7s,color .7s}
+.hero[data-mode="noche"]{--hbg:var(--cobalto);--hfg:var(--hielo);--hmega:var(--yema);--hcard:var(--yema);--hcardfg:var(--tinta)}
+.hero-top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+.switch{display:inline-flex;background:var(--hfg);border-radius:999px;padding:4px;gap:2px;position:relative}
+.switch button{all:unset;cursor:pointer;font:700 .9rem var(--body);padding:9px 16px;border-radius:999px;color:var(--hbg);position:relative;z-index:1;transition:color .4s;display:flex;gap:6px;align-items:center}
+.switch .knob{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 5px);background:var(--hbg);border-radius:999px;transition:transform .5s cubic-bezier(.7,0,.2,1),background .7s}
+.hero[data-mode="noche"] .switch .knob{transform:translateX(calc(100% + 2px))}
+.switch button[aria-pressed="true"]{color:var(--hfg)}
+.switch button:focus-visible{outline:2px solid var(--hbg);outline-offset:-4px}
+.hero-top .mono{opacity:.75;text-align:right}
+.mega{font-family:var(--display);font-weight:900;color:var(--hmega);line-height:.76;font-size:clamp(7rem,31vw,30rem);margin:clamp(14px,2.4vw,28px) 0 0;display:flex;justify-content:space-between;user-select:none;transition:color .7s}
+.mega span{display:inline-block;font-variation-settings:"wght" 900;transition:font-variation-settings .35s cubic-bezier(.2,.9,.2,1)}
+.js .mega span{animation:rise 1s cubic-bezier(.2,.9,.2,1.05) both;animation-delay:calc(1.7s + var(--i) * .07s)}
+@keyframes rise{from{transform:translateY(55%) rotate(5deg)}to{transform:none}}
+.hero-bottom{display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(16px,3vw,40px);align-items:end;margin-top:clamp(16px,3vw,30px)}
+@media (max-width:860px){.hero-bottom{grid-template-columns:1fr}}
+.claim{font-size:clamp(1.7rem,3.6vw,3.2rem);line-height:1.02;margin:0;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+.claim .serif{font-weight:400}
+.card{background:var(--hcard);color:var(--hcardfg);border-radius:22px;padding:18px 20px;display:grid;gap:10px;transform:rotate(1.5deg);transition:background .7s,color .7s}
+.card .row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.card b{font-family:var(--display);font-weight:800;font-size:1.9rem;line-height:1;text-transform:uppercase}
+.card .status{display:inline-flex;align-items:center;gap:8px;font:600 .74rem var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.card .status i{width:9px;height:9px;border-radius:50%;background:#1DB954;box-shadow:0 0 0 0 rgba(29,185,84,.6);animation:ping 1.8s infinite}
+.card .status.closed i{background:var(--brasa);animation:none}
+@keyframes ping{70%{box-shadow:0 0 0 10px rgba(29,185,84,0)}100%{box-shadow:0 0 0 0 rgba(29,185,84,0)}}
+.card .cta{display:flex;gap:8px;flex-wrap:wrap}
+.card .btn{background:var(--hcardfg);color:var(--hcard)}
+.card .btn.ghost{background:transparent;color:inherit}
+.sticker{position:absolute;right:clamp(12px,6vw,110px);top:clamp(70px,10vw,140px);width:clamp(96px,12vw,160px);z-index:3;transform:rotate(-10deg)}
 .sticker .ring{animation:spin 14s linear infinite;transform-origin:50% 50%}
-.sticker text{font-family:var(--mono);font-size:10.5px;letter-spacing:2.4px;fill:var(--tinta);text-transform:uppercase}
+.sticker text{font-family:var(--mono);font-size:10.5px;letter-spacing:2.2px;fill:var(--tinta);text-transform:uppercase}
 @keyframes spin{to{transform:rotate(360deg)}}
+@media (max-width:560px){.sticker{display:none}}
 
-.now{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;background:var(--hielo);color:var(--tinta);border-radius:18px;padding:16px 20px;margin-top:clamp(18px,3vw,34px);transform:rotate(-1deg);max-width:760px}
-.now .dot{width:12px;height:12px;border-radius:50%;background:#1DB954;box-shadow:0 0 0 0 rgba(29,185,84,.6);animation:ping 1.8s infinite}
-@keyframes ping{70%{box-shadow:0 0 0 12px rgba(29,185,84,0)}100%{box-shadow:0 0 0 0 rgba(29,185,84,0)}}
-.now b{font-family:var(--display);font-size:1.6rem;font-weight:800;line-height:1;text-transform:uppercase;display:block}
-.now small{font-size:.9rem;opacity:.75}
-.now a{font-weight:700;white-space:nowrap}
-@media (max-width:560px){.now{grid-template-columns:auto 1fr}.now a{grid-column:1/-1}}
-
-.marquee{background:var(--yema);color:var(--tinta);overflow:hidden;border-block:2px solid var(--tinta);margin-top:clamp(28px,4vw,48px);transform:rotate(-1.4deg) scale(1.03)}
-.marquee .track{display:flex;width:max-content;animation:slide 28s linear infinite}
-.marquee span{font-family:var(--display);font-weight:800;font-size:clamp(1.6rem,3.4vw,2.8rem);text-transform:uppercase;padding:10px 0;white-space:nowrap}
-.marquee i{font-family:var(--serif);font-weight:400;text-transform:none;padding:0 .4em}
+.marquee{background:var(--tinta);color:var(--yema);overflow:hidden;margin-top:clamp(30px,4vw,54px);transform:rotate(-1.6deg) scale(1.04);border-block:2px solid var(--yema)}
+.marquee.two{background:var(--brasa);color:var(--tinta);border-color:var(--tinta);transform:rotate(1.2deg) scale(1.04);margin-top:-14px}
+.marquee .track{display:flex;width:max-content;animation:slide 30s linear infinite}
+.marquee.two .track{animation-direction:reverse;animation-duration:36s}
+.marquee span{font-family:var(--display);font-weight:800;font-size:clamp(1.6rem,3.4vw,2.8rem);text-transform:uppercase;padding:9px 0;white-space:nowrap}
+.marquee i{font-family:var(--serif);font-weight:400;text-transform:none;padding:0 .45em}
 @keyframes slide{to{transform:translateX(-50%)}}
 
-/* sedes */
+/* comunes */
 section{position:relative}
 .sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:clamp(24px,4vw,48px)}
-.sec-head h2{font-family:var(--display);font-weight:900;text-transform:uppercase;font-size:clamp(3rem,9vw,8rem);line-height:.85;margin:0;text-wrap:balance}
+.sec-head h2{font-family:var(--display);font-weight:900;text-transform:uppercase;font-size:clamp(3rem,9vw,8rem);line-height:.84;margin:0;text-wrap:balance}
 .sec-head h2 em{font-family:var(--serif);font-weight:400;text-transform:none;color:var(--yema)}
-.sec-head p{max-width:36ch;margin:0;opacity:.8}
+.sec-head p{max-width:36ch;margin:0;opacity:.82}
+.pill{font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;border:1.5px solid currentColor;border-radius:999px;padding:5px 11px;white-space:nowrap}
+
+/* numeros */
+.nums{background:var(--noche);padding-block:clamp(60px,8vw,110px) 0}
+.nums .grid{display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid rgba(236,239,248,.25)}
+@media (max-width:860px){.nums .grid{grid-template-columns:1fr 1fr}}
+.nums .n{padding:22px 16px 22px 0;border-bottom:2px solid rgba(236,239,248,.25);min-width:0}
+.nums .n b{display:block;font-family:var(--display);font-weight:900;font-size:clamp(3rem,6.4vw,5.6rem);line-height:.85;color:var(--yema);font-variant-numeric:tabular-nums}
+.nums .n span{font-size:.92rem;opacity:.75}
+
+/* sedes */
 .sedes{padding-block:clamp(70px,10vw,140px)}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2vw,24px)}
 @media (max-width:860px){.split{grid-template-columns:1fr}}
-.sede{border-radius:28px;padding:clamp(22px,3vw,40px);position:relative;overflow:hidden;min-width:0;display:flex;flex-direction:column;gap:22px;transition:transform .5s cubic-bezier(.2,.9,.2,1)}
+.sede{border-radius:30px;padding:clamp(22px,3vw,40px);position:relative;overflow:hidden;min-width:0;display:flex;flex-direction:column;gap:20px;transition:transform .5s cubic-bezier(.2,.9,.2,1)}
 .sede:hover{transform:rotate(-.8deg) translateY(-6px)}
 .sede.dia{background:var(--yema);color:var(--tinta)}
-.sede.noche{background:#121A5C;color:var(--hielo)}
-.sede .tag{display:flex;justify-content:space-between;align-items:center}
-.pill{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;border:1.5px solid currentColor;border-radius:999px;padding:5px 11px}
-.sede h3{font-family:var(--display);font-weight:900;font-size:clamp(3.4rem,8vw,6.4rem);line-height:.82;margin:0;text-transform:uppercase}
-.sede h3 .serif{text-transform:none;font-size:.62em;display:block;margin-top:6px}
-.sede .art{height:clamp(150px,18vw,220px);position:relative}
+.sede.noche{background:#141C63;color:var(--hielo)}
+.sede .tag{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.sede h3{font-family:var(--display);font-weight:900;font-size:clamp(3.6rem,8vw,6.6rem);line-height:.8;margin:0;text-transform:uppercase}
+.sede h3 .serif{text-transform:none;font-size:.56em;display:block;margin-top:8px}
+.sede .art{height:clamp(140px,16vw,200px)}
 .sede dl{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;margin:0;border-top:1.5px solid currentColor;padding-top:18px}
-.sede dt{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;opacity:.7;padding-top:3px}
+.sede dt{font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;opacity:.7;padding-top:4px}
 .sede dd{margin:0;font-weight:500}
 .sede .links{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto}
 .sede.dia .btn{background:var(--tinta);color:var(--yema)}
-
-/* taza animada */
-.cup{position:absolute;left:0;bottom:0;width:100%;height:100%}
+.sede.dia .btn.ghost{background:transparent;color:var(--tinta)}
 .steam path{stroke-dasharray:6 10;animation:steam 2.4s linear infinite}
 @keyframes steam{to{stroke-dashoffset:-32}}
 .sun{animation:spin 30s linear infinite;transform-origin:center;transform-box:fill-box}
 
+/* agenda tickets */
+.agenda{background:var(--hielo);color:var(--tinta);padding-block:clamp(70px,10vw,140px)}
+.agenda .sec-head h2 em{color:var(--cobalto)}
+.tickets{display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(14px,2vw,24px)}
+@media (max-width:900px){.tickets{grid-template-columns:1fr}}
+.ticket{display:grid;grid-template-columns:1fr auto;border-radius:22px;position:relative;min-width:0;transition:transform .4s cubic-bezier(.2,.9,.2,1)}
+.ticket:nth-child(odd){transform:rotate(-.8deg)}.ticket:nth-child(even){transform:rotate(.8deg)}
+.ticket:hover{transform:rotate(0) scale(1.02)}
+.ticket .main{padding:clamp(20px,2.6vw,30px);display:flex;flex-direction:column;gap:12px;min-width:0}
+.ticket .stub{width:clamp(84px,10vw,120px);border-left:3px dashed currentColor;display:flex;align-items:center;justify-content:center;position:relative}
+.ticket .stub span{writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--display);font-weight:900;font-size:clamp(1.6rem,2.8vw,2.4rem);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.ticket::before,.ticket::after{content:"";position:absolute;right:calc(clamp(84px,10vw,120px) - 14px);width:28px;height:28px;border-radius:50%;background:var(--hielo)}
+.ticket::before{top:-14px}.ticket::after{bottom:-14px}
+.ticket h3{font-family:var(--display);font-weight:900;font-size:clamp(2.4rem,4.6vw,3.8rem);line-height:.84;margin:0;text-transform:uppercase;text-wrap:balance}
+.ticket p{margin:0;max-width:44ch}
+.ticket .meta{display:flex;gap:8px;flex-wrap:wrap}
+.ticket .go{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;padding-top:6px}
+.t1{background:var(--tinta);color:var(--yema)}
+.t1 .btn{background:var(--yema);color:var(--tinta)}
+.t2{background:var(--cobalto);color:var(--hielo)}
+.t2 .btn{background:var(--hielo);color:var(--cobalto)}
+.t3{background:var(--brasa);color:var(--tinta)}
+.t3 .btn{background:var(--tinta);color:var(--brasa)}
+.t4{background:var(--yema);color:var(--tinta)}
+.t4 .btn{background:var(--tinta);color:var(--yema)}
+.eq{display:flex;gap:4px;align-items:flex-end;height:46px}
+.eq i{flex:1;background:currentColor;border-radius:2px;animation:eq 1s ease-in-out infinite alternate;height:30%}
+@keyframes eq{to{height:100%}}
+@media (max-width:480px){.ticket{grid-template-columns:1fr}.ticket .stub{width:auto;border-left:0;border-top:3px dashed currentColor;padding:12px}.ticket .stub span{writing-mode:horizontal-tb;transform:none}.ticket::before,.ticket::after{display:none}}
+
 /* dia */
-.dia-sec{background:var(--hielo);color:var(--tinta);padding-block:clamp(70px,10vw,140px) 0;overflow:hidden}
-.dia-sec .sec-head h2 em{color:var(--cobalto)}
-.timeline-pin{height:auto}
+.dia-sec{background:var(--noche);padding-block:clamp(70px,10vw,140px) 0;overflow:hidden}
 .tl{display:flex;gap:clamp(14px,2vw,22px);padding-bottom:clamp(70px,10vw,140px)}
-.hour{flex:0 0 clamp(270px,30vw,400px);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:14px;min-height:clamp(340px,40vw,460px);position:relative;overflow:hidden}
-.hour time{font-family:var(--display);font-weight:900;font-size:clamp(4rem,8vw,6.6rem);line-height:.8;letter-spacing:-.01em}
+.hour{flex:0 0 clamp(270px,28vw,380px);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:12px;min-height:clamp(330px,38vw,440px);color:var(--tinta)}
+.hour time{font-family:var(--display);font-weight:900;font-size:clamp(4rem,8vw,6.6rem);line-height:.8;font-variant-numeric:tabular-nums}
 .hour h4{margin:0;font-family:var(--serif);font-style:italic;font-weight:400;font-size:2rem;line-height:1}
 .hour p{margin:0;font-size:.98rem;max-width:32ch}
 .hour .where{margin-top:auto}
-.h1{background:#FFE7A1}.h2{background:var(--yema)}.h3{background:#FFB547}.h4{background:var(--brasa);color:var(--tinta)}
-.h5{background:#4B3FC4;color:var(--hielo)}.h6{background:var(--cobalto);color:var(--hielo)}.h7{background:var(--noche);color:var(--hielo)}
-.hour .emoji{position:absolute;right:18px;top:18px;width:54px;height:54px}
+.h1{background:#FFE7A1}.h2{background:var(--yema)}.h3{background:#FFB547}.h4{background:var(--brasa)}
+.h5{background:#6A5CE0;color:var(--hielo)}.h6{background:var(--cobalto);color:var(--hielo)}.h7{background:var(--hielo)}
+.progress{height:4px;background:rgba(236,239,248,.15);border-radius:4px;margin:0 0 20px;overflow:hidden;display:none}
+.progress i{display:block;height:100%;width:0;background:var(--yema)}
 @media (min-width:900px) and (prefers-reduced-motion:no-preference){
-  .timeline-pin.js{height:var(--pin-h,300vh)}
-  .timeline-pin.js .sticky{position:sticky;top:60px;height:calc(100vh - 60px);display:flex;flex-direction:column;justify-content:center;overflow:hidden}
-  .timeline-pin.js .tl{padding-bottom:0;will-change:transform}
-  .timeline-pin.js .sec-head{margin-bottom:28px}
+  .pin.on{height:var(--pin-h,300vh)}
+  .pin.on .sticky{position:sticky;top:62px;height:calc(100vh - 62px);display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+  .pin.on .tl{padding-bottom:0;will-change:transform}
+  .pin.on .progress{display:block}
+  .pin.on .sec-head{margin-bottom:24px}
 }
 @media (max-width:899px){.tl{flex-direction:column}.hour{flex:none;min-height:0}}
-.progress{height:4px;background:rgba(10,13,34,.12);border-radius:4px;margin:0 0 20px;overflow:hidden;display:none}
-.progress i{display:block;height:100%;width:0;background:var(--tinta)}
-.timeline-pin.js .progress{display:block}
 
 /* carta */
-.carta{padding-block:clamp(70px,10vw,140px)}
-.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));border-top:2px solid var(--hielo)}
-.cat{border-bottom:2px solid var(--hielo);padding:26px 4px;display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:start;position:relative;cursor:default;min-width:0}
-.menu .cat:not(:last-child){border-right:0}
-@media (min-width:700px){.menu{grid-template-columns:1fr 1fr}.cat:nth-child(odd){border-right:2px solid var(--hielo);padding-right:28px}.cat:nth-child(even){padding-left:28px}}
-.cat h3{font-family:var(--display);font-weight:800;font-size:clamp(2.2rem,4.4vw,3.6rem);text-transform:uppercase;margin:0;line-height:.9;transition:color .25s, transform .35s}
-.cat:hover h3{color:var(--yema);transform:translateX(8px)}
-.cat .when{font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;opacity:.65;padding-top:8px;text-align:right}
-.cat ul{grid-column:1/-1;margin:4px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
-.cat li{border:1.5px solid rgba(236,239,248,.35);border-radius:999px;padding:5px 12px;font-size:.92rem}
-.note{margin-top:22px;opacity:.7;font-size:.92rem;max-width:60ch}
-
-/* noches */
-.noches{background:var(--yema);color:var(--tinta);padding-block:clamp(70px,10vw,140px);overflow:hidden}
-.noches .sec-head h2 em{color:var(--cobalto)}
-.events{display:grid;grid-template-columns:1.3fr 1fr;gap:clamp(14px,2vw,24px)}
-@media (max-width:860px){.events{grid-template-columns:1fr}}
-.ev{background:var(--tinta);color:var(--hielo);border-radius:28px;padding:clamp(22px,3vw,36px);display:flex;flex-direction:column;gap:16px;min-width:0;position:relative;overflow:hidden}
-.ev.alt{background:var(--hielo);color:var(--tinta)}
-.ev h3{font-family:var(--display);font-weight:900;text-transform:uppercase;font-size:clamp(2.6rem,5.6vw,4.6rem);line-height:.85;margin:0}
-.ev .big{font-family:var(--display);font-weight:900;font-size:clamp(3.4rem,7vw,5.6rem);line-height:.8;color:var(--cobalto)}
-.ev p{margin:0;max-width:44ch}
-.eq{display:flex;gap:5px;align-items:flex-end;height:60px}
-.eq i{flex:1;background:var(--yema);border-radius:3px;animation:eq 1s ease-in-out infinite alternate;height:30%}
-@keyframes eq{to{height:100%}}
-.ev .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto}
+.carta{background:var(--cobalto);padding-block:clamp(70px,10vw,140px)}
+.menu{display:grid;grid-template-columns:1fr 1fr;border-top:2px solid var(--hielo)}
+@media (max-width:700px){.menu{grid-template-columns:1fr}}
+.cat{border-bottom:2px solid var(--hielo);padding:24px 0;display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:baseline;min-width:0}
+@media (min-width:701px){.cat:nth-child(odd){border-right:2px solid var(--hielo);padding-right:28px}.cat:nth-child(even){padding-left:28px}}
+.cat h3{font-family:var(--display);font-weight:800;font-size:clamp(2.4rem,4.6vw,3.8rem);text-transform:uppercase;margin:0;line-height:.9;transition:color .25s,transform .35s,font-variation-settings .35s;font-variation-settings:"wght" 800}
+.cat:hover h3{color:var(--yema);transform:translateX(8px);font-variation-settings:"wght" 300}
+.cat .when{font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;opacity:.75;text-align:right}
+.cat p{grid-column:1/-1;margin:0;opacity:.85;max-width:46ch}
+.carta-cta{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:32px}
+.carta-cta p{margin:0;opacity:.8;max-width:48ch}
 
 /* rio */
 .rio{background:var(--noche);padding-block:clamp(70px,10vw,140px) 0;overflow:hidden}
@@ -176,65 +223,79 @@ section{position:relative}
 @media (max-width:860px){.rio-grid{grid-template-columns:1fr}}
 .rio-grid p{font-size:clamp(1.15rem,1.6vw,1.35rem);max-width:40ch;margin:0 0 18px}
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:rgba(236,239,248,.2);border-radius:20px;overflow:hidden}
-.facts div{background:var(--noche);padding:18px}
+.facts div{background:var(--noche);padding:18px;min-width:0}
 .facts b{display:block;font-family:var(--display);font-weight:800;font-size:2rem;line-height:1;color:var(--yema)}
-.facts span{font-size:.9rem;opacity:.75}
+.facts span{font-size:.9rem;opacity:.78}
 .bridge-wrap{position:relative;margin-top:clamp(40px,6vw,80px);height:clamp(260px,38vw,520px)}
 #bridge,#water{position:absolute;left:0;width:100%}
 #bridge{top:0;height:62%}
 #water{bottom:0;height:38%}
-.bridge-label{position:absolute;left:var(--gx);bottom:42%;font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;opacity:.6}
+.bridge-label{position:absolute;left:var(--gx);bottom:42%;opacity:.6}
 
 /* reservar */
-.reservar{background:var(--cobalto);padding-block:clamp(70px,10vw,140px)}
+.reservar{background:var(--yema);color:var(--tinta);padding-block:clamp(70px,10vw,140px)}
 .res-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,56px)}
 @media (max-width:860px){.res-grid{grid-template-columns:1fr}}
-form{background:var(--hielo);color:var(--tinta);border-radius:28px;padding:clamp(20px,3vw,34px);display:grid;gap:16px;transform:rotate(.6deg)}
-.field{display:grid;gap:6px}
-.field label,.legend{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+.res-side h2{font-family:var(--display);font-weight:900;text-transform:uppercase;font-size:clamp(3.4rem,9vw,8rem);line-height:.82;margin:0 0 20px}
+.res-side h2 em{font-family:var(--serif);font-weight:400;text-transform:none;color:var(--cobalto)}
+.res-side p{max-width:42ch;margin:0 0 22px}
+.wa{display:flex;flex-direction:column;gap:4px;background:var(--tinta);color:var(--yema);border-radius:22px;padding:20px;text-decoration:none;margin-bottom:12px;transition:transform .3s}
+.wa:hover{transform:rotate(-1.5deg)}
+.wa b{font-family:var(--display);font-weight:900;font-size:clamp(2rem,4vw,3rem);line-height:1;font-variant-numeric:tabular-nums}
+.wa span{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
+.handles{display:grid}
+.handles a{display:flex;justify-content:space-between;align-items:center;gap:10px;text-decoration:none;border-bottom:2px solid var(--tinta);padding:12px 0;font-family:var(--display);font-weight:800;font-size:clamp(1.5rem,3vw,2.1rem);text-transform:uppercase}
+.handles a:hover{color:var(--cobalto)}
+.handles a span{font-family:var(--mono);font-size:.7rem;font-weight:400;opacity:.75;text-transform:uppercase}
+form{background:var(--tinta);color:var(--hielo);border-radius:28px;padding:clamp(20px,3vw,34px);display:grid;gap:16px;transform:rotate(.8deg)}
+.field{display:grid;gap:6px;min-width:0}
+.field label,.legend{font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
 .choices{display:flex;gap:8px;flex-wrap:wrap}
 .choices input{position:absolute;opacity:0;pointer-events:none}
-.choices label{border:1.5px solid var(--tinta);border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:500;font-size:.95rem;font-family:var(--body);text-transform:none;letter-spacing:0;opacity:1}
-.choices input:checked+label{background:var(--tinta);color:var(--yema)}
-.choices input:focus-visible+label{outline:3px solid var(--cobalto);outline-offset:2px}
+.choices label{border:1.5px solid var(--hielo);border-radius:999px;padding:8px 14px;cursor:pointer;font:500 .95rem var(--body);text-transform:none;letter-spacing:0;opacity:1}
+.choices input:checked+label{background:var(--yema);color:var(--tinta);border-color:var(--yema)}
+.choices input:focus-visible+label{outline:3px solid var(--yema);outline-offset:2px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-input[type=date],input[type=time],input[type=text],input[type=number]{font:500 1rem var(--body);padding:12px 14px;border-radius:12px;border:1.5px solid var(--tinta);background:#fff;color:var(--tinta);width:100%;min-width:0;color-scheme:light}
-.msg{font-family:var(--mono);font-size:.82rem;background:var(--tinta);color:var(--hielo);border-radius:14px;padding:14px;white-space:pre-wrap;line-height:1.55;min-height:96px}
+input[type=date],input[type=time],input[type=text],input[type=number]{font:500 1rem var(--body);padding:12px 14px;border-radius:12px;border:1.5px solid rgba(236,239,248,.4);background:#161A3A;color:var(--hielo);width:100%;min-width:0}
+.msg{font-family:var(--mono);font-size:.8rem;background:#161A3A;border-radius:14px;padding:14px;white-space:pre-wrap;line-height:1.55;min-height:96px}
 .form-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.form-actions .btn{background:var(--cobalto);color:#fff}
-.toast{font-size:.9rem;font-weight:500}
-.res-side h2{font-family:var(--display);font-weight:900;text-transform:uppercase;font-size:clamp(3.4rem,9vw,8rem);line-height:.82;margin:0 0 20px}
-.res-side h2 em{font-family:var(--serif);font-weight:400;text-transform:none;color:var(--yema)}
-.res-side ol{padding-left:1.2em;margin:0 0 24px;display:grid;gap:8px;max-width:40ch}
-.handles{display:grid;gap:10px}
-.handles a{display:flex;justify-content:space-between;align-items:center;text-decoration:none;border-bottom:1.5px solid rgba(236,239,248,.35);padding:12px 0;font-family:var(--display);font-weight:800;font-size:clamp(1.6rem,3vw,2.2rem);text-transform:uppercase}
-.handles a:hover{color:var(--yema)}
-.handles a span{font-family:var(--mono);font-size:.72rem;font-weight:400;opacity:.7}
+.toast{font-size:.9rem}
 
 /* footer */
-footer{background:var(--yema);color:var(--tinta);padding-block:40px 24px;overflow:hidden}
-footer .mega{color:var(--tinta);margin:0;font-size:clamp(6rem,30vw,28rem)}
-footer .mega span{animation:none}
-.foot-row{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:.9rem;margin-top:18px}
+footer{background:var(--tinta);color:var(--yema);padding-block:44px 26px;overflow:hidden}
+footer .mega{color:var(--yema);margin:0;font-size:clamp(6rem,30vw,28rem)}
+footer .mega span{animation:none!important}
+.foot-row{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:.9rem;margin-top:22px;color:var(--hielo);opacity:.8}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   html{scroll-behavior:auto}
+  .loader{display:none}
 }
 </style>
 </head>
-<body>
+<body class="no-js">
+<script>document.body.classList.replace('no-js','js')</script>
+
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="t" id="loadT">08:00</div>
+  <div class="l mono"><span>Cosme · Rosario</span><span>de las 08:00 a las 05:30</span></div>
+</div>
 <div class="grain" aria-hidden="true"></div>
 <div class="cursor" aria-hidden="true"></div>
 
 <header class="nav">
   <div class="wrap">
-    <a class="logo" href="#top">COSME<span>.</span></a>
+    <a class="brand" href="#top" aria-label="Cosme, inicio">
+      <!-- LOGO: poné el logo original en assets/logo.png y aparece acá solo -->
+      <img src="assets/logo.png" alt="" onerror="this.remove()">
+      <span class="wordmark">COSME<i>.</i></span>
+    </a>
     <ul>
       <li><a href="#sedes">Sedes</a></li>
+      <li><a href="#agenda">Agenda</a></li>
       <li><a href="#dia">Un día</a></li>
       <li><a href="#carta">Carta</a></li>
-      <li><a href="#noches">Noches</a></li>
       <li><a href="#rio">Río</a></li>
     </ul>
     <span class="clock" id="clock">ROS --:--</span>
@@ -243,56 +304,74 @@ footer .mega span{animation:none}
 </header>
 
 <main id="top">
-  <section class="hero">
+  <section class="hero" id="hero" data-mode="dia">
     <div class="wrap">
       <div class="hero-top">
-        <p>Mucho más que <span class="serif">salir a comer.</span></p>
-        <span class="mono">Rosario · Alberdi &amp; Costa Alta<br>32°53′S 60°41′O</span>
+        <div class="switch" role="group" aria-label="Elegí sede">
+          <span class="knob" aria-hidden="true"></span>
+          <button type="button" data-set="dia" aria-pressed="true">☀ Alberdi</button>
+          <button type="button" data-set="noche" aria-pressed="false">☾ Río</button>
+        </div>
+        <span class="mono">Rosario, Santa Fe<br>32°53′S · 60°41′O</span>
       </div>
-      <h1 class="mega" aria-label="Cosme"><span>C</span><span>O</span><span>S</span><span>M</span><span>E</span></h1>
+
+      <h1 class="mega" id="mega" aria-label="Cosme"><span style="--i:0">C</span><span style="--i:1">O</span><span style="--i:2">S</span><span style="--i:3">M</span><span style="--i:4">E</span></h1>
 
       <svg class="sticker" viewBox="0 0 200 200" aria-hidden="true">
         <circle cx="100" cy="100" r="96" fill="#ECEFF8"/>
         <g class="ring">
           <defs><path id="circ" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/></defs>
-          <text><textPath href="#circ">desde las 8 h · hasta que se baila · </textPath></text>
+          <text><textPath href="#circ">mucho más que salir a comer · </textPath></text>
         </g>
-        <g transform="translate(100 104)">
-          <path d="M-24 -18 h40 v22 a20 20 0 0 1 -40 0z" fill="#2438DB"/>
-          <path d="M16 -12 a10 10 0 0 1 0 20" fill="none" stroke="#2438DB" stroke-width="6"/>
-          <ellipse cx="-4" cy="-18" rx="20" ry="4" fill="#F7C531"/>
-        </g>
+        <text x="100" y="98" text-anchor="middle" style="font-family:'Big Shoulders Display',Impact,sans-serif;font-weight:900;font-size:40px;letter-spacing:0;fill:#2438DB">+167K</text>
+        <text x="100" y="120" text-anchor="middle" style="font-size:9px">en instagram</text>
       </svg>
 
-      <div class="now" id="now" aria-live="polite">
-        <span class="dot" aria-hidden="true"></span>
-        <div><b id="nowTitle">El plan de ahora</b><small id="nowText">Calculando la hora en Rosario…</small></div>
-        <a href="#sedes" id="nowLink">Ver sede →</a>
+      <div class="hero-bottom">
+        <p class="claim" id="claim">Desayunos, almuerzos y cenas. <span class="serif">Festejos y noches que terminan bailando.</span></p>
+        <div class="card" aria-live="polite">
+          <div class="row"><b id="cName">Cosme Alberdi</b><span class="status" id="cStatus"><i></i><span>—</span></span></div>
+          <div class="row mono" style="opacity:.85"><span id="cAddr">Bv. Rondeau 1602</span><span id="cHours">Desde las 8 h al cierre</span></div>
+          <div class="cta" id="cCta">
+            <a class="btn" href="https://wa.me/5493416802275" target="_blank" rel="noopener">Reservar por WhatsApp</a>
+            <a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=Bv.+Rondeau+1602+Rosario" target="_blank" rel="noopener">Cómo llegar ↗</a>
+          </div>
+        </div>
       </div>
     </div>
-    <div class="marquee" aria-hidden="true">
-      <div class="track">
-        <span>Desayunos<i>&amp;</i>Almuerzos<i>&amp;</i>Meriendas<i>&amp;</i>Cenas<i>&amp;</i>Tragos<i>&amp;</i>DJs<i>&amp;</i>Festejos<i>&amp;</i>Vista al río<i>&amp;</i></span>
-        <span>Desayunos<i>&amp;</i>Almuerzos<i>&amp;</i>Meriendas<i>&amp;</i>Cenas<i>&amp;</i>Tragos<i>&amp;</i>DJs<i>&amp;</i>Festejos<i>&amp;</i>Vista al río<i>&amp;</i></span>
-      </div>
+    <div class="marquee" aria-hidden="true"><div class="track">
+      <span>Desayunos<i>y</i>almuerzos<i>y</i>cenas<i>y</i>tragos<i>y</i>festejos<i>y</i>sushi libre<i>y</i>Cosme Beats<i>y</i></span>
+      <span>Desayunos<i>y</i>almuerzos<i>y</i>cenas<i>y</i>tragos<i>y</i>festejos<i>y</i>sushi libre<i>y</i>Cosme Beats<i>y</i></span>
+    </div></div>
+    <div class="marquee two" aria-hidden="true"><div class="track">
+      <span>Navidad y Año Nuevo en Cosme<i>·</i>cena + fiesta hasta las 5:30<i>·</i>Cosme Río ya abrió<i>·</i></span>
+      <span>Navidad y Año Nuevo en Cosme<i>·</i>cena + fiesta hasta las 5:30<i>·</i>Cosme Río ya abrió<i>·</i></span>
+    </div></div>
+    <div style="height:clamp(34px,5vw,60px)"></div>
+  </section>
+
+  <section class="nums" aria-label="Cosme en números">
+    <div class="wrap grid">
+      <div class="n"><b data-count="2">0</b><span>sedes: Alberdi y Río</span></div>
+      <div class="n"><b>08:00</b><span>abre Alberdi de lunes a viernes</span></div>
+      <div class="n"><b>05:30</b><span>hasta esa hora se baila en las fiestas de fin de año</span></div>
+      <div class="n"><b data-count="167" data-suffix="K">0</b><span>seguidores entre @cosme.alberdi y @cosme.rio</span></div>
     </div>
-    <div style="height:clamp(30px,4vw,50px)"></div>
   </section>
 
   <section class="sedes" id="sedes">
     <div class="wrap">
       <div class="sec-head">
         <h2>Dos Cosme,<br><em>una ciudad</em></h2>
-        <p>Uno arranca con el café de la mañana en Alberdi. El otro prende las luces a las seis de la tarde frente al puente.</p>
+        <p>Uno arranca con el café de las 8 en Alberdi. El otro prende las luces a las 18 frente al puente.</p>
       </div>
       <div class="split">
         <article class="sede dia">
-          <div class="tag"><span class="pill">Zona norte · Alberdi</span><span class="pill" id="stA">De día</span></div>
-          <h3>Alberdi<span class="serif">el de todos los días</span></h3>
+          <div class="tag"><span class="pill">Zona norte · Alberdi</span><span class="pill" id="stA">—</span></div>
+          <h3>Alberdi<span class="serif">mucho más que salir a comer</span></h3>
           <div class="art">
-            <svg class="cup" viewBox="0 0 400 200" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-              <g class="sun"><circle cx="330" cy="60" r="34" fill="#0A0D22"/>
-                <g stroke="#0A0D22" stroke-width="5" stroke-linecap="round" id="rays"></g></g>
+            <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMax meet" style="width:100%;height:100%" aria-hidden="true">
+              <g class="sun"><circle cx="330" cy="60" r="34" fill="#0A0D22"/><g stroke="#0A0D22" stroke-width="5" stroke-linecap="round" id="rays"></g></g>
               <g class="steam" fill="none" stroke="#0A0D22" stroke-width="5" stroke-linecap="round">
                 <path d="M150 90 q-12 -20 0 -40 q12 -20 0 -40"/><path d="M185 90 q-12 -20 0 -40 q12 -20 0 -40"/><path d="M220 90 q-12 -20 0 -40 q12 -20 0 -40"/>
               </g>
@@ -303,22 +382,24 @@ footer .mega span{animation:none}
           </div>
           <dl>
             <dt>Dónde</dt><dd>Bv. Rondeau 1602, Rosario</dd>
-            <dt>Lun a vie</dt><dd>8:00 h hasta el cierre</dd>
-            <dt>Sáb y dom</dt><dd>8:30 h hasta el cierre</dd>
-            <dt>Hay</dt><dd>Desayunos, almuerzos, meriendas, cenas y festejos que terminan bailando</dd>
+            <dt>Lun a vie</dt><dd>8:00 h al cierre</dd>
+            <dt>Sáb y dom</dt><dd>8:30 h al cierre</dd>
+            <dt>Hay</dt><dd>Desayunos, almuerzos y cenas. Festejos, cumpleaños, despedidas y noches que terminan bailando</dd>
+            <dt>Reservas</dt><dd>WhatsApp +54 9 341 680-2275</dd>
           </dl>
           <div class="links">
-            <a class="btn" href="https://www.google.com/maps/search/?api=1&query=Bv.+Rondeau+1602+Rosario" target="_blank" rel="noopener">Cómo llegar ↗</a>
+            <a class="btn" href="https://wa.me/5493416802275" target="_blank" rel="noopener">WhatsApp ↗</a>
+            <a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=Bv.+Rondeau+1602+Rosario" target="_blank" rel="noopener">Cómo llegar</a>
             <a class="btn ghost" href="https://www.instagram.com/cosme.alberdi/" target="_blank" rel="noopener">@cosme.alberdi</a>
           </div>
         </article>
 
         <article class="sede noche">
-          <div class="tag"><span class="pill">Costa Alta · frente al río</span><span class="pill" id="stR">De noche</span></div>
-          <h3>Río<span class="serif">el de las noches largas</span></h3>
+          <div class="tag"><span class="pill">Costa Alta · frente al río</span><span class="pill" id="stR">—</span></div>
+          <h3>Río<span class="serif">gastronomía, tragos y música</span></h3>
           <div class="art">
-            <svg class="cup" viewBox="0 0 400 200" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-              <circle cx="320" cy="56" r="28" fill="#F7C531"/><circle cx="334" cy="48" r="26" fill="#121A5C"/>
+            <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMax meet" style="width:100%;height:100%" aria-hidden="true">
+              <circle cx="320" cy="56" r="28" fill="#F7C531"/><circle cx="334" cy="48" r="26" fill="#141C63"/>
               <g fill="#F7C531"><circle cx="60" cy="40" r="2.5"/><circle cx="120" cy="22" r="2"/><circle cx="250" cy="30" r="2"/><circle cx="200" cy="70" r="1.6"/><circle cx="30" cy="96" r="1.8"/></g>
               <path d="M140 40 h120 l-60 70z" fill="none" stroke="#ECEFF8" stroke-width="6" stroke-linejoin="round"/>
               <path d="M152 52 h96 l-48 48z" fill="#FF5B36"/>
@@ -330,37 +411,86 @@ footer .mega span{animation:none}
           </div>
           <dl>
             <dt>Dónde</dt><dd>Costa Alta, Av. Carrasco y Fontanarrosa. Pasando La Florida, antes del puente</dd>
-            <dt>Todos los días</dt><dd>18:00 h hasta el cierre</dd>
-            <dt>Hay</dt><dd>Gastronomía, tragos y música frente al río. DJs los fines de semana</dd>
+            <dt>Lunes a lunes</dt><dd>18:00 h al cierre</dd>
+            <dt>Hay</dt><dd>Gastronomía, tragos y música frente al río. Un lugar para disfrutar y compartir</dd>
+            <dt>Temporada</dt><dd>Reabrió renovado el 19/11 · inauguración oficial el jueves 26/11</dd>
           </dl>
           <div class="links">
-            <a class="btn" href="https://www.google.com/maps/search/?api=1&query=Cosme+R%C3%ADo+Costa+Alta+Rosario" target="_blank" rel="noopener">Cómo llegar ↗</a>
-            <a class="btn ghost" href="https://www.instagram.com/cosme.rio/" target="_blank" rel="noopener">@cosme.rio</a>
+            <a class="btn" href="https://www.instagram.com/cosme.rio/" target="_blank" rel="noopener">@cosme.rio ↗</a>
+            <a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=Costa+Alta+Av.+Carrasco+y+Fontanarrosa+Rosario" target="_blank" rel="noopener">Cómo llegar</a>
           </div>
         </article>
       </div>
     </div>
   </section>
 
+  <section class="agenda" id="agenda">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>La <em>agenda</em></h2>
+        <p>Lo que se viene en Cosme. Las fechas exactas y los cupos salen siempre primero en Instagram.</p>
+      </div>
+      <div class="tickets">
+        <article class="ticket t1">
+          <div class="main">
+            <div class="meta"><span class="pill">Alberdi</span><span class="pill">24 y 31 de diciembre</span></div>
+            <h3>Navidad y Año Nuevo en Cosme</h3>
+            <p>Cena y bebida libre hasta la 1:00. Después se sigue bailando hasta las 5:30 de la mañana.</p>
+            <div class="go"><a class="btn" href="https://wa.me/5493416802275?text=Hola%20Cosme!%20Quiero%20info%20para%20Navidad%20y%20A%C3%B1o%20Nuevo" target="_blank" rel="noopener">Pedir info ↗</a><a class="btn ghost" href="https://compras.evento-simple.com/cosme" target="_blank" rel="noopener">Entradas</a></div>
+          </div>
+          <div class="stub"><span>Cena + fiesta</span></div>
+        </article>
+        <article class="ticket t2">
+          <div class="main">
+            <div class="meta"><span class="pill">Río</span><span class="pill">Temporada de verano</span></div>
+            <h3>Cosme Beats is back</h3>
+            <div class="eq" id="eq" aria-hidden="true"></div>
+            <p>Arrancó el jueves 26 de noviembre. DJs frente al río mientras cae el sol detrás de las islas.</p>
+            <div class="go"><a class="btn" href="https://www.instagram.com/cosme.rio/" target="_blank" rel="noopener">Ver line-up ↗</a></div>
+          </div>
+          <div class="stub"><span>Beats</span></div>
+        </article>
+        <article class="ticket t3">
+          <div class="main">
+            <div class="meta"><span class="pill">Alberdi</span><span class="pill">Últimas 3 fechas del año</span></div>
+            <h3>Sushi libre</h3>
+            <p>Se termina el año y quedan tres noches de sushi libre. Se llenan rápido.</p>
+            <div class="go"><a class="btn" href="https://wa.me/5493416802275?text=Hola%20Cosme!%20Quiero%20reservar%20para%20sushi%20libre" target="_blank" rel="noopener">Reservar ↗</a></div>
+          </div>
+          <div class="stub"><span>Libre</span></div>
+        </article>
+        <article class="ticket t4">
+          <div class="main">
+            <div class="meta"><span class="pill">Alberdi</span><span class="pill">Grupos</span></div>
+            <h3>Despedí el año con tu grupo</h3>
+            <p>Cumples, despedidas de oficina y grupos grandes. Comentá INFO en Instagram o escribí por WhatsApp.</p>
+            <div class="go"><a class="btn" href="https://wa.me/5493416802275?text=Hola%20Cosme!%20Quiero%20info%20para%20una%20despedida%20de%20a%C3%B1o" target="_blank" rel="noopener">Armar mi evento ↗</a></div>
+          </div>
+          <div class="stub"><span>Festejos</span></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
   <section class="dia-sec" id="dia">
-    <div class="timeline-pin" id="pin">
+    <div class="pin" id="pin">
       <div class="sticky">
         <div class="wrap">
           <div class="sec-head">
             <h2>Un día<br><em>en Cosme</em></h2>
-            <p>De las 8 de la mañana a la madrugada, siempre hay un Cosme abierto.</p>
+            <p>De las 8 de la mañana a la madrugada siempre hay un Cosme abierto.</p>
           </div>
           <div class="progress" aria-hidden="true"><i id="bar"></i></div>
         </div>
         <div class="wrap" style="max-width:none">
           <div class="tl" id="tl">
-            <article class="hour h1"><time>08:00</time><h4>Primer café</h4><p>Abre Alberdi. Medialunas, tostados y el diario en la mesa de la ventana.</p><span class="where mono">Alberdi</span></article>
-            <article class="hour h2"><time>10:30</time><h4>Brunch de finde</h4><p>Sábado y domingo. El plan de los que se levantan tarde y con hambre.</p><span class="where mono">Alberdi · sáb y dom</span></article>
-            <article class="hour h3"><time>13:00</time><h4>Almuerzo</h4><p>Platos del día para el mediodía de la oficina o la sobremesa larga.</p><span class="where mono">Alberdi</span></article>
-            <article class="hour h4"><time>17:00</time><h4>Merienda</h4><p>Algo dulce, un licuado y la tarde que se estira.</p><span class="where mono">Alberdi</span></article>
-            <article class="hour h5"><time>18:00</time><h4>Abre el Río</h4><p>Atardecer sobre el Paraná desde los muelles de Costa Alta.</p><span class="where mono">Río</span></article>
-            <article class="hour h6"><time>21:30</time><h4>Cena y tragos</h4><p>Mesas afuera, el puente iluminado y una ronda más.</p><span class="where mono">Río · Alberdi</span></article>
-            <article class="hour h7"><time>00:30</time><h4>Se baila</h4><p>Los festejos y los DJs hacen que la noche termine en la pista.</p><span class="where mono">Hasta el cierre</span></article>
+            <article class="hour h1"><time>08:00</time><h4>Primer café</h4><p>Abre Alberdi. Desayuno con tiempo en Bv. Rondeau.</p><span class="where mono">Alberdi · lun a vie</span></article>
+            <article class="hour h2"><time>08:30</time><h4>Finde lento</h4><p>Sábados y domingos se abre media hora más tarde. El plan es desayunar sin apuro.</p><span class="where mono">Alberdi · sáb y dom</span></article>
+            <article class="hour h3"><time>13:00</time><h4>Almuerzo</h4><p>El mediodía de la oficina o la sobremesa larga del domingo.</p><span class="where mono">Alberdi</span></article>
+            <article class="hour h4"><time>18:00</time><h4>Abre el Río</h4><p>Atardecer sobre el Paraná desde los muelles de Costa Alta.</p><span class="where mono">Río · lunes a lunes</span></article>
+            <article class="hour h5"><time>21:30</time><h4>Cena y tragos</h4><p>Mesas frente al agua con el puente iluminado, o la cena en Alberdi.</p><span class="where mono">Río · Alberdi</span></article>
+            <article class="hour h6"><time>01:00</time><h4>Se corre la mesa</h4><p>En los festejos termina la cena y empieza la pista.</p><span class="where mono">Festejos</span></article>
+            <article class="hour h7"><time>05:30</time><h4>La última</h4><p>Hasta acá se baila en Navidad y Año Nuevo.</p><span class="where mono">Fiestas de fin de año</span></article>
           </div>
         </div>
       </div>
@@ -371,47 +501,19 @@ footer .mega span{animation:none}
     <div class="wrap">
       <div class="sec-head">
         <h2>La <em>carta</em></h2>
-        <p>Pasá el mouse por arriba y elegí tu momento. La carta completa y los precios del día están en cada sede.</p>
+        <p>Del café de la mañana al último trago. La carta completa y actualizada está en el link de abajo.</p>
       </div>
       <div class="menu">
-        <div class="cat"><h3>Desayunos</h3><span class="when">Desde 8 h</span>
-          <ul><li>Café de especialidad</li><li>Medialunas</li><li>Tostados</li><li>Avocado toast</li><li>Jugo exprimido</li></ul></div>
-        <div class="cat"><h3>Almuerzos</h3><span class="when">Mediodía</span>
-          <ul><li>Plato del día</li><li>Ensaladas</li><li>Pastas</li><li>Sándwiches</li></ul></div>
-        <div class="cat"><h3>Meriendas</h3><span class="when">Tarde</span>
-          <ul><li>Tortas</li><li>Budines</li><li>Licuados</li><li>Submarino</li></ul></div>
-        <div class="cat"><h3>Para compartir</h3><span class="when">Noche</span>
-          <ul><li>Tablas</li><li>Papas</li><li>Rabas</li><li>Burgers</li></ul></div>
-        <div class="cat"><h3>Tragos</h3><span class="when">Desde 18 h</span>
-          <ul><li>Aperol spritz</li><li>Gin tonic</li><li>Fernet</li><li>Negroni</li><li>Sin alcohol</li></ul></div>
-        <div class="cat"><h3>Festejos</h3><span class="when">Con reserva</span>
-          <ul><li>Cumpleaños</li><li>Despedidas</li><li>After office</li><li>Grupos grandes</li></ul></div>
+        <div class="cat"><h3>Desayunos</h3><span class="when">desde 8 h</span><p>Para arrancar el día en Alberdi.</p></div>
+        <div class="cat"><h3>Almuerzos</h3><span class="when">mediodía</span><p>Para la semana y para los domingos largos.</p></div>
+        <div class="cat"><h3>Cenas</h3><span class="when">noche</span><p>En Alberdi o frente al río.</p></div>
+        <div class="cat"><h3>Tragos</h3><span class="when">desde 18 h</span><p>La barra del Río con vista al puente.</p></div>
+        <div class="cat"><h3>Sushi libre</h3><span class="when">fechas en IG</span><p>Noches especiales en Alberdi, con reserva.</p></div>
+        <div class="cat"><h3>Milanesa libre</h3><span class="when">fechas en IG</span><p>Con bebida incluida para grupos de 4 o más.</p></div>
       </div>
-      <p class="note">Los platos de esta página son ejemplos para el diseño. Hay que reemplazarlos por la carta real de cada sede.</p>
-    </div>
-  </section>
-
-  <section class="noches" id="noches">
-    <div class="wrap">
-      <div class="sec-head">
-        <h2>Las <em>noches</em></h2>
-        <p>Música en vivo, DJs y noches especiales. La agenda de cada semana sale en Instagram.</p>
-      </div>
-      <div class="events">
-        <article class="ev">
-          <span class="pill" style="align-self:flex-start">Cosme Río · Viernes y sábados</span>
-          <h3>DJs frente<br>al río</h3>
-          <div class="eq" aria-hidden="true" id="eq"></div>
-          <p>Desde las 18:30 h. Sets B2B mientras cae el sol detrás de las islas y se prenden las luces del puente.</p>
-          <div class="row"><a class="btn" href="https://www.instagram.com/cosme.rio/" target="_blank" rel="noopener">Ver la agenda ↗</a></div>
-        </article>
-        <article class="ev alt">
-          <span class="pill" style="align-self:flex-start">Cosme Alberdi · Mié y jue noche</span>
-          <span class="big">$27.500</span>
-          <h3 style="font-size:clamp(1.8rem,3.4vw,2.6rem)">por persona</h3>
-          <p>Noche especial con reserva previa. Bebida aparte.</p>
-          <div class="row"><a class="btn" href="#reservar" style="background:var(--tinta);color:var(--yema)">Reservar lugar</a></div>
-        </article>
+      <div class="carta-cta">
+        <a class="btn" href="https://drive.google.com/drive/folders/1nQJKftaSDtPjgDU_UEiqetQnh72M2eEz" target="_blank" rel="noopener">Ver carta completa ↗</a>
+        <p class="mono">Precios y platos del día en la carta de cada sede</p>
       </div>
     </div>
   </section>
@@ -419,9 +521,7 @@ footer .mega span{animation:none}
   <section class="rio" id="rio">
     <div class="wrap">
       <div class="rio-grid">
-        <div class="sec-head" style="margin:0">
-          <h2>Escondido<br><em>en la costa</em></h2>
-        </div>
+        <div class="sec-head" style="margin:0"><h2>Escondido<br><em>en la costa</em></h2></div>
         <div>
           <p>Seguí por la costanera, pasá La Florida y frená antes del puente. En los muelles de cemento de Costa Alta está Cosme Río.</p>
           <div class="facts">
@@ -436,7 +536,7 @@ footer .mega span{animation:none}
     <div class="bridge-wrap" aria-hidden="true">
       <svg id="bridge" preserveAspectRatio="xMidYMax slice"></svg>
       <canvas id="water"></canvas>
-      <span class="bridge-label">Puente Rosario–Victoria · 59 km de punta a punta</span>
+      <span class="bridge-label mono">Puente Rosario–Victoria · visto desde Cosme Río</span>
     </div>
   </section>
 
@@ -444,14 +544,12 @@ footer .mega span{animation:none}
     <div class="wrap res-grid">
       <div class="res-side">
         <h2>Guardá<br>tu <em>mesa</em></h2>
-        <ol>
-          <li>Elegí la sede, el día y cuántos son.</li>
-          <li>Copiá el mensaje que se arma solo.</li>
-          <li>Mandalo por WhatsApp o por mensaje directo a la cuenta de la sede.</li>
-        </ol>
+        <p>Armá tu reserva acá y se abre WhatsApp con el mensaje listo. Para el Río, escribí por mensaje directo en Instagram.</p>
+        <a class="wa" href="https://wa.me/5493416802275" target="_blank" rel="noopener"><span>WhatsApp Cosme Alberdi</span><b>+54 9 341 680-2275</b></a>
         <div class="handles">
           <a href="https://www.instagram.com/cosme.alberdi/" target="_blank" rel="noopener">@cosme.alberdi <span>Instagram ↗</span></a>
           <a href="https://www.instagram.com/cosme.rio/" target="_blank" rel="noopener">@cosme.rio <span>Instagram ↗</span></a>
+          <a href="https://compras.evento-simple.com/cosme" target="_blank" rel="noopener">Entradas eventos <span>Evento Simple ↗</span></a>
         </div>
       </div>
       <form id="res" novalidate>
@@ -463,13 +561,13 @@ footer .mega span{animation:none}
           </div>
         </div>
         <div class="field">
-          <span class="legend" id="lg-mom">Momento</span>
+          <span class="legend" id="lg-mom">Plan</span>
           <div class="choices" role="radiogroup" aria-labelledby="lg-mom">
             <input type="radio" name="mom" id="m-des" value="desayuno"><label for="m-des">Desayuno</label>
             <input type="radio" name="mom" id="m-alm" value="almuerzo"><label for="m-alm">Almuerzo</label>
-            <input type="radio" name="mom" id="m-mer" value="merienda"><label for="m-mer">Merienda</label>
             <input type="radio" name="mom" id="m-cen" value="cena" checked><label for="m-cen">Cena</label>
-            <input type="radio" name="mom" id="m-fes" value="festejo"><label for="m-fes">Festejo</label>
+            <input type="radio" name="mom" id="m-cum" value="cumpleaños"><label for="m-cum">Cumple</label>
+            <input type="radio" name="mom" id="m-fin" value="despedida de año"><label for="m-fin">Despedida de año</label>
           </div>
         </div>
         <div class="two">
@@ -477,11 +575,11 @@ footer .mega span{animation:none}
           <div class="field"><label for="f-hora">Hora</label><input type="time" id="f-hora" value="21:30"></div>
         </div>
         <div class="two">
-          <div class="field"><label for="f-pers">Personas</label><input type="number" id="f-pers" min="1" max="60" value="4"></div>
+          <div class="field"><label for="f-pers">Personas</label><input type="number" id="f-pers" min="1" max="80" value="4"></div>
           <div class="field"><label for="f-nom">A nombre de</label><input type="text" id="f-nom" placeholder="Tu nombre"></div>
         </div>
         <div class="field"><span class="legend">Tu mensaje</span><div class="msg" id="msg"></div></div>
-        <div class="form-actions"><button class="btn" type="submit">Copiar mensaje</button><span class="toast" id="toast" role="status"></span></div>
+        <div class="form-actions"><button class="btn" type="submit" id="send">Enviar por WhatsApp</button><span class="toast" id="toast" role="status"></span></div>
       </form>
     </div>
   </section>
@@ -491,7 +589,8 @@ footer .mega span{animation:none}
   <div class="wrap">
     <div class="mega" aria-hidden="true"><span>C</span><span>O</span><span>S</span><span>M</span><span>E</span></div>
     <div class="foot-row">
-      <span>Bv. Rondeau 1602 · Costa Alta, Av. Carrasco y Fontanarrosa</span>
+      <span>Alberdi · Bv. Rondeau 1602 · desde las 8 h</span>
+      <span>Río · Costa Alta, Av. Carrasco y Fontanarrosa · desde las 18 h</span>
       <span>Rosario, Santa Fe</span>
     </div>
   </div>
@@ -499,134 +598,116 @@ footer .mega span{animation:none}
 
 <script>
 (function(){
-  const TZ = 'America/Argentina/Cordoba';
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const TZ='America/Argentina/Cordoba';
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const WA='5493416802275';
+  const $=id=>document.getElementById(id);
 
-  // reloj y "plan de ahora"
-  function rosarioNow(){
-    const p = new Intl.DateTimeFormat('es-AR',{timeZone:TZ,hour:'2-digit',minute:'2-digit',weekday:'short',hour12:false}).formatToParts(new Date());
-    const g = t => (p.find(x=>x.type===t)||{}).value;
-    return {h:+g('hour')%24, m:+g('minute'), wd:g('weekday'), txt:g('hour')+':'+g('minute')};
-  }
-  function tick(){
-    const n = rosarioNow();
-    document.getElementById('clock').textContent = 'ROS '+n.txt;
-    const mins = n.h*60+n.m, finde = /s[aá]b|dom/i.test(n.wd);
-    const openA = finde ? 510 : 480;
-    let title, text, link='#sedes';
-    if (mins >= 18*60 || mins < 120){ title='Atardecer en el Río'; text='Son las '+n.txt+' en Rosario. Cosme Río ya está abierto frente al puente.'; link='#rio'; }
-    else if (mins >= openA){ title = mins<690?'Desayuno en Alberdi': mins<960?'Almuerzo en Alberdi':'Merienda en Alberdi'; text='Son las '+n.txt+'. Alberdi está abierto. El Río abre a las 18 h.'; }
-    else { title='Todavía no abrimos'; text='Son las '+n.txt+'. Alberdi abre a las '+(finde?'8:30':'8:00')+' h.'; }
-    document.getElementById('nowTitle').textContent = title;
-    document.getElementById('nowText').textContent = text;
-    document.getElementById('nowLink').setAttribute('href',link);
-  }
-  tick(); setInterval(tick, 20000);
+  // loader: el reloj corre de 08:00 a 05:30
+  const loader=$('loader');
+  if(!reduce){
+    const start=8*60, end=(24+5)*60+30, dur=1300, t0=performance.now();
+    (function run(now){const p=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-p,3), m=Math.round(start+(end-start)*e)%(1440);
+      $('loadT').textContent=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+      if(p<1)requestAnimationFrame(run);else setTimeout(()=>loader.classList.add('out'),250);})(t0);
+  } else loader.remove();
 
-  // rayos del sol
-  const rays = document.getElementById('rays');
-  for(let i=0;i<10;i++){const a=i/10*Math.PI*2;const l=document.createElementNS('http://www.w3.org/2000/svg','line');
+  // hora de Rosario
+  function now(){const p=new Intl.DateTimeFormat('es-AR',{timeZone:TZ,hour:'2-digit',minute:'2-digit',weekday:'short',hour12:false}).formatToParts(new Date());
+    const g=t=>(p.find(x=>x.type===t)||{}).value;return{h:+g('hour')%24,m:+g('minute'),wd:g('weekday'),txt:g('hour')+':'+g('minute')};}
+  function openState(){const n=now(),mins=n.h*60+n.m,finde=/s[aá]b|dom/i.test(n.wd),openA=finde?510:480;
+    return{n,alberdi:mins>=openA||mins<120,rio:mins>=1080||mins<180,finde};}
+
+  // hero dia/noche
+  const hero=$('hero'), data={
+    dia:{name:'Cosme Alberdi',addr:'Bv. Rondeau 1602',hours:'Lun a vie 8 h · sáb y dom 8:30 h',claim:'Desayunos, almuerzos y cenas. <span class="serif">Festejos y noches que terminan bailando.</span>',
+      cta:'<a class="btn" href="https://wa.me/'+WA+'" target="_blank" rel="noopener">Reservar por WhatsApp</a><a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=Bv.+Rondeau+1602+Rosario" target="_blank" rel="noopener">Cómo llegar ↗</a>',key:'alberdi'},
+    noche:{name:'Cosme Río',addr:'Costa Alta · Carrasco y Fontanarrosa',hours:'Lunes a lunes 18 h al cierre',claim:'Gastronomía, tragos y música <span class="serif">frente al río.</span>',
+      cta:'<a class="btn" href="https://www.instagram.com/cosme.rio/" target="_blank" rel="noopener">Escribir a @cosme.rio</a><a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=Costa+Alta+Av.+Carrasco+y+Fontanarrosa+Rosario" target="_blank" rel="noopener">Cómo llegar ↗</a>',key:'rio'}};
+  function setMode(m){hero.dataset.mode=m;const d=data[m];
+    document.querySelectorAll('.switch button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.set===m));
+    $('cName').textContent=d.name;$('cAddr').textContent=d.addr;$('cHours').textContent=d.hours;$('claim').innerHTML=d.claim;$('cCta').innerHTML=d.cta;paintStatus();}
+  function paintStatus(){const s=openState(),k=data[hero.dataset.mode].key,open=s[k],el=$('cStatus');
+    el.classList.toggle('closed',!open);el.lastElementChild.textContent=(open?'Abierto ahora':'Cerrado ahora')+' · '+s.n.txt;
+    $('clock').textContent='ROS '+s.n.txt;
+    $('stA').textContent=s.alberdi?'● Abierto ahora':'Abre '+(s.finde?'8:30':'8:00')+' h';
+    $('stR').textContent=s.rio?'● Abierto ahora':'Abre 18 h';}
+  document.querySelectorAll('.switch button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.set)));
+  const s0=openState(); setMode(s0.rio && !(s0.n.h>=8&&s0.n.h<18)?'noche':'dia');
+  setInterval(paintStatus,20000);
+
+  // letras que reaccionan al mouse
+  const letters=[...document.querySelectorAll('#mega span')];
+  if(matchMedia('(hover:hover)').matches && !reduce){
+    addEventListener('mousemove',e=>{letters.forEach(l=>{const r=l.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+      const d=Math.hypot(e.clientX-cx,e.clientY-cy),w=Math.round(900-Math.max(0,1-d/420)*780);l.style.fontVariationSettings='"wght" '+w;});});
+  }
+
+  // contadores
+  const counters=document.querySelectorAll('[data-count]');
+  function count(el){const to=+el.dataset.count,suf=el.dataset.suffix||'';if(reduce){el.textContent=to+suf;return;}
+    const t0=performance.now();(function f(t){const p=Math.min(1,(t-t0)/1200);el.textContent=Math.round(to*(1-Math.pow(1-p,3)))+suf;if(p<1)requestAnimationFrame(f)})(t0);}
+  counters.forEach(c=>c.textContent=c.dataset.count+(c.dataset.suffix||''));
+  if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){count(e.target);io.unobserve(e.target)}}),{threshold:.6});counters.forEach(c=>io.observe(c));}
+
+  // rayos + eq
+  const rays=$('rays');for(let i=0;i<10;i++){const a=i/10*Math.PI*2,l=document.createElementNS('http://www.w3.org/2000/svg','line');
     l.setAttribute('x1',330+Math.cos(a)*44);l.setAttribute('y1',60+Math.sin(a)*44);l.setAttribute('x2',330+Math.cos(a)*56);l.setAttribute('y2',60+Math.sin(a)*56);rays.appendChild(l);}
-
-  // ecualizador
-  const eq = document.getElementById('eq');
-  for(let i=0;i<28;i++){const b=document.createElement('i');b.style.animationDuration=(0.4+Math.random()*0.9).toFixed(2)+'s';b.style.animationDelay=(-Math.random()).toFixed(2)+'s';eq.appendChild(b);}
+  const eq=$('eq');for(let i=0;i<32;i++){const b=document.createElement('i');b.style.animationDuration=(.35+Math.random()*.9).toFixed(2)+'s';b.style.animationDelay=(-Math.random()).toFixed(2)+'s';eq.appendChild(b);}
 
   // cursor
-  const cur = document.querySelector('.cursor');
-  if (matchMedia('(hover:hover) and (pointer:fine)').matches && !reduce){
-    let x=innerWidth/2,y=innerHeight/2,cx=x,cy=y;
-    addEventListener('mousemove',e=>{x=e.clientX;y=e.clientY;});
+  const cur=document.querySelector('.cursor');
+  if(matchMedia('(hover:hover) and (pointer:fine)').matches&&!reduce){
+    let x=innerWidth/2,y=innerHeight/2,cx=x,cy=y;addEventListener('mousemove',e=>{x=e.clientX;y=e.clientY});
     (function loop(){cx+=(x-cx)*.2;cy+=(y-cy)*.2;cur.style.transform=`translate(${cx}px,${cy}px) translate(-50%,-50%)`;requestAnimationFrame(loop)})();
-    document.querySelectorAll('a,button,label,.cat,.sede').forEach(el=>{el.addEventListener('mouseenter',()=>cur.classList.add('big'));el.addEventListener('mouseleave',()=>cur.classList.remove('big'));});
+    document.querySelectorAll('a,button,label,.ticket,.sede').forEach(el=>{el.addEventListener('mouseenter',()=>{cur.classList.add('big');cur.textContent=el.matches('a,button')?'ir':''});el.addEventListener('mouseleave',()=>{cur.classList.remove('big');cur.textContent=''})});
   }
 
   // timeline horizontal
-  const pin = document.getElementById('pin'), tl = document.getElementById('tl'), bar=document.getElementById('bar');
-  const mq = matchMedia('(min-width:900px) and (prefers-reduced-motion:no-preference)');
-  function setupPin(){
-    if(!mq.matches){pin.classList.remove('js');tl.style.transform='';return;}
-    pin.classList.add('js');
-    const dist = tl.scrollWidth - innerWidth + 40;
-    pin.style.setProperty('--pin-h', (innerHeight + Math.max(dist,0)) + 'px');
-    onScroll();
-  }
-  function onScroll(){
-    if(!pin.classList.contains('js')) return;
-    const r = pin.getBoundingClientRect();
-    const total = pin.offsetHeight - innerHeight;
-    const p = Math.min(1, Math.max(0, -r.top / (total||1)));
-    const dist = tl.scrollWidth - innerWidth + 40;
-    tl.style.transform = `translateX(${-p*Math.max(dist,0)}px)`;
-    bar.style.width = (p*100)+'%';
-  }
-  addEventListener('scroll', onScroll, {passive:true});
-  addEventListener('resize', setupPin);
-  mq.addEventListener && mq.addEventListener('change', setupPin);
-  document.fonts && document.fonts.ready.then(setupPin); setupPin();
+  const pin=$('pin'),tl=$('tl'),bar=$('bar'),mq=matchMedia('(min-width:900px) and (prefers-reduced-motion:no-preference)');
+  function dist(){return Math.max(0,tl.scrollWidth-innerWidth+40)}
+  function setupPin(){if(!mq.matches){pin.classList.remove('on');tl.style.transform='';return;}
+    pin.classList.add('on');pin.style.setProperty('--pin-h',(innerHeight+dist())+'px');onScroll();}
+  function onScroll(){if(!pin.classList.contains('on'))return;const r=pin.getBoundingClientRect(),total=pin.offsetHeight-innerHeight;
+    const p=Math.min(1,Math.max(0,-r.top/(total||1)));tl.style.transform=`translateX(${-p*dist()}px)`;bar.style.width=(p*100)+'%';}
+  addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',setupPin);
+  if(mq.addEventListener)mq.addEventListener('change',setupPin);
+  if(document.fonts)document.fonts.ready.then(setupPin);setupPin();
 
-  // puente atirantado
-  const svg = document.getElementById('bridge'), NS='http://www.w3.org/2000/svg';
-  const W=1600,H=320; svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  // puente
+  const svg=$('bridge'),NS='http://www.w3.org/2000/svg',W=1600,H=320,deck=250;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   function el(t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);svg.appendChild(e);return e;}
-  const deck=250;
-  const cables=[];
-  [560,1040].forEach(tx=>{
-    for(let i=1;i<=11;i++){
-      [-1,1].forEach(s=>{cables.push(el('line',{x1:tx,y1:40+i*4,x2:tx+s*i*21,y2:deck,stroke:'#ECEFF8','stroke-width':1.3,opacity:.75}));});
-    }
-  });
-  [560,1040].forEach(tx=>{
-    el('path',{d:`M${tx-34} ${H} L${tx-6} 30 L${tx+6} 30 L${tx+34} ${H}`,fill:'none',stroke:'#ECEFF8','stroke-width':7,'stroke-linejoin':'round'});
-    el('line',{x1:tx-24,y1:deck+16,x2:tx+24,y2:deck+16,stroke:'#ECEFF8','stroke-width':6});
-  });
+  const cables=[];[560,1040].forEach(tx=>{for(let i=1;i<=11;i++){[-1,1].forEach(s=>cables.push(el('line',{x1:tx,y1:40+i*4,x2:tx+s*i*21,y2:deck,stroke:'#ECEFF8','stroke-width':1.3,opacity:.75})))}});
+  [560,1040].forEach(tx=>{el('path',{d:`M${tx-34} ${H} L${tx-6} 30 L${tx+6} 30 L${tx+34} ${H}`,fill:'none',stroke:'#ECEFF8','stroke-width':7,'stroke-linejoin':'round'});el('line',{x1:tx-24,y1:deck+16,x2:tx+24,y2:deck+16,stroke:'#ECEFF8','stroke-width':6});});
   el('rect',{x:0,y:deck-4,width:W,height:9,fill:'#ECEFF8'});
-  const lights=[];
-  for(let x=20;x<W;x+=46){lights.push(el('circle',{cx:x,cy:deck-12,r:2.6,fill:'#F7C531'}));}
-  el('circle',{cx:560,cy:26,r:4,fill:'#FF5B36'}); el('circle',{cx:1040,cy:26,r:4,fill:'#FF5B36'});
-  // dibujado al entrar
-  cables.forEach(c=>{const len=Math.hypot(c.x2.baseVal.value-c.x1.baseVal.value,c.y2.baseVal.value-c.y1.baseVal.value);c.style.strokeDasharray=len;c.style.strokeDashoffset=reduce?0:len;c.style.transition='stroke-dashoffset 1.4s cubic-bezier(.3,.8,.2,1)';});
-  if(!reduce && 'IntersectionObserver' in window){
-    const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){cables.forEach((c,i)=>{c.style.transitionDelay=(i*0.018)+'s';c.style.strokeDashoffset=0;});io.disconnect();}})},{threshold:.2});
-    io.observe(svg);
-  } else cables.forEach(c=>c.style.strokeDashoffset=0);
+  for(let x=20;x<W;x+=46)el('circle',{cx:x,cy:deck-12,r:2.6,fill:'#F7C531'});
+  el('circle',{cx:560,cy:26,r:4,fill:'#FF5B36'});el('circle',{cx:1040,cy:26,r:4,fill:'#FF5B36'});
+  cables.forEach(c=>{const len=Math.hypot(c.x2.baseVal.value-c.x1.baseVal.value,c.y2.baseVal.value-c.y1.baseVal.value);c.style.strokeDasharray=len;c.style.strokeDashoffset=reduce?0:len;c.style.transition='stroke-dashoffset 1.4s cubic-bezier(.3,.8,.2,1)'});
+  if(!reduce&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es[0].isIntersecting){cables.forEach((c,i)=>{c.style.transitionDelay=(i*.018)+'s';c.style.strokeDashoffset=0});io.disconnect()}},{threshold:.2});io.observe(svg)}else cables.forEach(c=>c.style.strokeDashoffset=0);
 
-  // agua con reflejos
-  const cv=document.getElementById('water'), ctx=cv.getContext('2d');
-  function size(){const d=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;ctx.setTransform(d,0,0,d,0,0);}
-  size(); addEventListener('resize',size);
-  let t=0;
-  function draw(){
-    const w=cv.clientWidth,h=cv.clientHeight; ctx.clearRect(0,0,w,h);
-    const g=ctx.createLinearGradient(0,0,0,h); g.addColorStop(0,'#141B55'); g.addColorStop(1,'#0B1038'); ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
-    for(let row=0;row<26;row++){
-      const y=row*(h/26)+4, amp=1+row*.25;
-      for(let x=(row%2)*13; x<w; x+=26){
-        const off=Math.sin(x*.012+t*1.4+row)*amp*3;
-        const nearLight = (Math.abs(((x/w)*1600)%46-20)<14);
-        ctx.fillStyle = nearLight ? `rgba(247,197,49,${.55-row*.018})` : `rgba(236,239,248,${.14-row*.004})`;
-        ctx.fillRect(x+off, y, 8+row*.6, 1.4);
-      }
-    }
-    t+=.016; if(!reduce) requestAnimationFrame(draw);
-  }
-  draw();
+  // agua
+  const cv=$('water'),ctx=cv.getContext('2d');
+  function size(){const d=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;ctx.setTransform(d,0,0,d,0,0)}
+  size();addEventListener('resize',size);let t=0;
+  (function draw(){const w=cv.clientWidth,h=cv.clientHeight;const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#141B55');g.addColorStop(1,'#0B1038');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    for(let row=0;row<26;row++){const y=row*(h/26)+4,amp=1+row*.25;for(let x=(row%2)*13;x<w;x+=26){const off=Math.sin(x*.012+t*1.4+row)*amp*3,near=Math.abs(((x/w)*1600)%46-20)<14;
+      ctx.fillStyle=near?`rgba(247,197,49,${.55-row*.018})`:`rgba(236,239,248,${.14-row*.004})`;ctx.fillRect(x+off,y,8+row*.6,1.4)}}
+    t+=.016;if(!reduce)requestAnimationFrame(draw)})();
 
-  // reserva
-  const f=document.getElementById('res'), msg=document.getElementById('msg'), toast=document.getElementById('toast');
-  const fecha=document.getElementById('f-fecha');
-  try{const d=new Date(Date.now()+86400000);fecha.value=d.toISOString().slice(0,10);}catch(e){}
-  function build(){
-    const sede=f.querySelector('[name=sede]:checked').value, mom=f.querySelector('[name=mom]:checked').value;
-    const pers=document.getElementById('f-pers').value||'?', hora=document.getElementById('f-hora').value||'?', nom=document.getElementById('f-nom').value.trim();
-    let dia='?'; if(fecha.value){const [y,m,d]=fecha.value.split('-');dia=new Date(+y,+m-1,+d).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});}
+  // reserva -> WhatsApp
+  const f=$('res'),msg=$('msg'),fecha=$('f-fecha'),send=$('send'),toast=$('toast');
+  try{fecha.value=new Date(Date.now()+86400000).toISOString().slice(0,10)}catch(e){}
+  function build(){const sede=f.querySelector('[name=sede]:checked').value,mom=f.querySelector('[name=mom]:checked').value,
+    pers=$('f-pers').value||'?',hora=$('f-hora').value||'?',nom=$('f-nom').value.trim();let dia='?';
+    if(fecha.value){const[y,m,d]=fecha.value.split('-');dia=new Date(+y,+m-1,+d).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})}
     msg.textContent=`¡Hola ${sede}! 👋\nQuería reservar para ${mom} el ${dia} a las ${hora} h.\nSomos ${pers} personas${nom?`, a nombre de ${nom}`:''}.\n¡Gracias!`;
-  }
-  f.addEventListener('input',build); f.addEventListener('change',build); build();
-  f.addEventListener('submit',async e=>{
-    e.preventDefault();
-    try{await navigator.clipboard.writeText(msg.textContent);toast.textContent='Mensaje copiado. Pegalo en WhatsApp o en Instagram.';}
-    catch(err){const r=document.createRange();r.selectNodeContents(msg);const s=getSelection();s.removeAllRanges();s.addRange(r);toast.textContent='Mensaje seleccionado. Copialo con Ctrl+C.';}
+    send.textContent=sede==='Cosme Río'?'Copiar y abrir Instagram':'Enviar por WhatsApp';}
+  f.addEventListener('input',build);f.addEventListener('change',build);build();
+  f.addEventListener('submit',async e=>{e.preventDefault();
+    if(f.querySelector('[name=sede]:checked').value==='Cosme Río'){
+      try{await navigator.clipboard.writeText(msg.textContent);toast.textContent='Mensaje copiado. Pegalo en el chat de @cosme.rio.'}catch(err){toast.textContent='Copiá el mensaje y mandalo a @cosme.rio.'}
+      window.open('https://ig.me/m/cosme.rio','_blank','noopener');
+    } else { window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(msg.textContent),'_blank','noopener'); toast.textContent='Abriendo WhatsApp…'; }
   });
 })();
 </script>
