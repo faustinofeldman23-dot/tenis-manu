@@ -1,12 +1,12 @@
 -- ============================================================
---  LADRONES DE CRISTALES - Configuración
+--  LADRONES DE MASCOTAS - Configuración
 --  Va en: ReplicatedStorage  (ModuleScript llamado "Config")
---  Acá podés cambiar precios, cristales e IDs de Robux sin tocar el resto.
+--  Acá podés cambiar precios, mascotas e IDs de Robux sin tocar el resto.
 -- ============================================================
 
 local Config = {}
 
-Config.NombreJuego = "Ladrones de Cristales"
+Config.NombreJuego = "Ladrones de Mascotas"
 
 -- ------------------------------------------------------------
 -- ROBUX: poné acá los IDs que te da Roblox al crear cada cosa
@@ -33,7 +33,7 @@ Config.SegundosBoost = 600         -- duración del boost x2 comprado
 -- ------------------------------------------------------------
 -- Cinta / robos / bloqueo
 -- ------------------------------------------------------------
-Config.IntervaloAparicion = 1.6    -- segundos entre cristales en la cinta
+Config.IntervaloAparicion = 1.6    -- segundos entre mascotas en la cinta
 Config.TiempoCinta = 22            -- segundos que tarda en cruzar la cinta
 Config.TiempoRobo = 2              -- segundos que hay que mantener para robar
 Config.VelocidadCargando = 11      -- velocidad del ladrón cargando (normal 16)
@@ -49,7 +49,7 @@ Config.OfflineMaxSegundos = 2 * 3600  -- máximo de ganancias offline (2 horas)
 Config.OfflinePorcentaje = 0.25       -- 25% de lo que ganarías estando online
 Config.LluviaCada = 600               -- Lluvia de Suerte gratis cada 10 minutos
 Config.LluviaDuracion = 60
-Config.LluviaMult = 5                 -- cristales Épicos o mejores x5 más seguido
+Config.LluviaMult = 5                 -- mascotas Épicos o mejores x5 más seguido
 
 -- ------------------------------------------------------------
 -- Rarezas (Nivel sirve para la suerte y los anuncios)
@@ -64,26 +64,31 @@ Config.Rarezas = {
 }
 
 -- ------------------------------------------------------------
--- Cristales: Precio = costo, Ganancia = monedas por segundo,
--- Peso = qué tan seguido aparece (más alto = más común)
+-- MASCOTAS
+--   Precio = costo, Ganancia = monedas por segundo,
+--   Peso = qué tan seguido aparece (más alto = más común)
+--   Forma = "gato", "perro", "oso", "conejo", "pajaro", "unicornio" o "dragon"
+--   Color = color principal, Color2 = panza/patas/orejas
+--   Extras opcionales: Corona, Lentes, Auriculares, Transparencia, Material
 -- ------------------------------------------------------------
-Config.Cristales = {
-	{ Id = "cuarzo",    Nombre = "Cuarzo",              Rareza = "Comun",      Precio = 10,    Ganancia = 1,     Peso = 300, Color = Color3.fromRGB(235, 235, 245) },
-	{ Id = "ambar",     Nombre = "Ámbar",               Rareza = "Comun",      Precio = 50,    Ganancia = 4,     Peso = 200, Color = Color3.fromRGB(255, 160, 40) },
-	{ Id = "amatista",  Nombre = "Amatista",            Rareza = "Raro",       Precio = 250,   Ganancia = 15,    Peso = 120, Color = Color3.fromRGB(160, 90, 220) },
-	{ Id = "esmeralda", Nombre = "Esmeralda",           Rareza = "Raro",       Precio = 1000,  Ganancia = 50,    Peso = 80,  Color = Color3.fromRGB(40, 210, 110) },
-	{ Id = "zafiro",    Nombre = "Zafiro",              Rareza = "Epico",      Precio = 5000,  Ganancia = 200,   Peso = 40,  Color = Color3.fromRGB(40, 90, 255) },
-	{ Id = "rubi",      Nombre = "Rubí",                Rareza = "Epico",      Precio = 20000, Ganancia = 700,   Peso = 25,  Color = Color3.fromRGB(230, 20, 50) },
-	{ Id = "opalo",     Nombre = "Ópalo de Fuego",      Rareza = "Legendario", Precio = 1e5,   Ganancia = 3000,  Peso = 10,  Color = Color3.fromRGB(255, 110, 30) },
-	{ Id = "diamante",  Nombre = "Diamante",            Rareza = "Legendario", Precio = 5e5,   Ganancia = 12000, Peso = 6,   Color = Color3.fromRGB(180, 245, 255) },
-	{ Id = "estelar",   Nombre = "Cristal Estelar",     Rareza = "Mitico",     Precio = 2.5e6, Ganancia = 5e4,   Peso = 2.5, Color = Color3.fromRGB(255, 240, 120) },
-	{ Id = "cosmico",   Nombre = "Gema Cósmica",        Rareza = "Mitico",     Precio = 1.2e7, Ganancia = 2e5,   Peso = 1.2, Color = Color3.fromRGB(255, 60, 200) },
-	{ Id = "vacio",     Nombre = "Fragmento del Vacío", Rareza = "Secreto",    Precio = 7.5e7, Ganancia = 1e6,   Peso = 0.3, Color = Color3.fromRGB(30, 10, 60) },
-	{ Id = "corazon",   Nombre = "Corazón del Rey",     Rareza = "Secreto",    Precio = 5e8,   Ganancia = 5e6,   Peso = 0.1, Color = Color3.fromRGB(255, 215, 0) },
+local RGB = Color3.fromRGB
+Config.Mascotas = {
+	{ Id = "pollito",   Nombre = "Pollito Ninja",       Rareza = "Comun",      Precio = 10,    Ganancia = 1,     Peso = 300, Forma = "pajaro",    Color = RGB(255, 225, 60),  Color2 = RGB(255, 240, 150), Lentes = true },
+	{ Id = "gatito",    Nombre = "Gatito Tostada",      Rareza = "Comun",      Precio = 50,    Ganancia = 4,     Peso = 200, Forma = "gato",      Color = RGB(240, 150, 60),  Color2 = RGB(255, 225, 180) },
+	{ Id = "salchicha", Nombre = "Perro Salchicha",     Rareza = "Raro",       Precio = 250,   Ganancia = 15,    Peso = 120, Forma = "perro",     Color = RGB(150, 90, 50),   Color2 = RGB(90, 50, 25) },
+	{ Id = "conejo",    Nombre = "Conejo Turbo",        Rareza = "Raro",       Precio = 1000,  Ganancia = 50,    Peso = 80,  Forma = "conejo",    Color = RGB(250, 250, 255), Color2 = RGB(255, 170, 200) },
+	{ Id = "capibara",  Nombre = "Capibara Zen",        Rareza = "Epico",      Precio = 5000,  Ganancia = 200,   Peso = 40,  Forma = "oso",       Color = RGB(165, 115, 70),  Color2 = RGB(120, 80, 45) },
+	{ Id = "pinguino",  Nombre = "Pingüino DJ",         Rareza = "Epico",      Precio = 20000, Ganancia = 700,   Peso = 25,  Forma = "pajaro",    Color = RGB(30, 30, 40),    Color2 = RGB(245, 245, 245), Auriculares = true },
+	{ Id = "panda",     Nombre = "Panda Gamer",         Rareza = "Legendario", Precio = 1e5,   Ganancia = 3000,  Peso = 10,  Forma = "oso",       Color = RGB(245, 245, 245), Color2 = RGB(25, 25, 30),    Auriculares = true },
+	{ Id = "zorro",     Nombre = "Zorro de Fuego",      Rareza = "Legendario", Precio = 5e5,   Ganancia = 12000, Peso = 6,   Forma = "gato",      Color = RGB(255, 90, 20),   Color2 = RGB(255, 220, 60),  Material = Enum.Material.Neon },
+	{ Id = "unicornio", Nombre = "Unicornio Galáctico", Rareza = "Mitico",     Precio = 2.5e6, Ganancia = 5e4,   Peso = 2.5, Forma = "unicornio", Color = RGB(255, 170, 230), Color2 = RGB(150, 120, 255) },
+	{ Id = "dragon",    Nombre = "Dragón Bebé",         Rareza = "Mitico",     Precio = 1.2e7, Ganancia = 2e5,   Peso = 1.2, Forma = "dragon",    Color = RGB(60, 200, 90),   Color2 = RGB(255, 220, 90) },
+	{ Id = "fantasma",  Nombre = "Gato Fantasma",       Rareza = "Secreto",    Precio = 7.5e7, Ganancia = 1e6,   Peso = 0.3, Forma = "gato",      Color = RGB(180, 230, 255), Color2 = RGB(120, 200, 255), Transparencia = 0.45, Material = Enum.Material.Neon },
+	{ Id = "reycapi",   Nombre = "Rey Capibara",        Rareza = "Secreto",    Precio = 5e8,   Ganancia = 5e6,   Peso = 0.1, Forma = "oso",       Color = RGB(255, 200, 40),  Color2 = RGB(200, 140, 20),  Corona = true, Lentes = true, Material = Enum.Material.Foil },
 }
 
 Config.PorId = {}
-for _, def in ipairs(Config.Cristales) do
+for _, def in ipairs(Config.Mascotas) do
 	Config.PorId[def.Id] = def
 end
 

@@ -1,5 +1,5 @@
 -- ============================================================
---  LADRONES DE CRISTALES - Cliente (pantalla del jugador)
+--  LADRONES DE MASCOTAS - Cliente (pantalla del jugador)
 --  Va en: StarterPlayer > StarterPlayerScripts  (LocalScript llamado "Cliente")
 -- ============================================================
 
@@ -188,7 +188,7 @@ botonRenacer.MouseButton1Click:Connect(function()
 	end
 	local proximo = 1 + (estado.Renacimientos + 1) * Config.BonusRenacer
 	textoConfirmar.Text = string.format(
-		"Renacer cuesta $%s.\nPerdés tus monedas y cristales, pero ganás x%.1f para siempre y %d lugares.",
+		"Renacer cuesta $%s.\nPerdés tus monedas y mascotas, pero ganás x%.1f para siempre y %d lugares.",
 		Config.Formato(estado.CostoRenacer),
 		proximo,
 		Config.Lugares(estado.Renacimientos + 1)
@@ -415,44 +415,50 @@ RunService.RenderStepped:Connect(function(dt)
 end)
 
 -- ------------------------------------------------------------
--- Cristales de las bases: giran y, si son tuyos, dicen "Vender"
+-- Mascotas de las bases: saltan y, si son tuyas, dicen "Vender"
 -- ------------------------------------------------------------
 local girando = {}
 
-local function prepararCristal(parte: Instance)
-	if not parte:IsA("BasePart") then
+local function prepararMascota(modelo: Instance)
+	if not modelo:IsA("Model") then
 		return
 	end
-	girando[parte] = parte.CFrame
-	if parte:GetAttribute("Dueno") == yo.UserId then
-		local prompt = parte:WaitForChild("ProximityPrompt", 5)
+	local cuerpo = modelo:WaitForChild("Cuerpo", 5)
+	if not cuerpo or not modelo.Parent then
+		return
+	end
+	girando[modelo] = modelo:GetPivot()
+	if modelo:GetAttribute("Dueno") == yo.UserId then
+		local prompt = cuerpo:WaitForChild("ProximityPrompt", 5)
 		if prompt then
-			prompt.ActionText = "Vender $" .. Config.Formato(parte:GetAttribute("PrecioVenta") or 0)
+			prompt.ActionText = "Vender $" .. Config.Formato(modelo:GetAttribute("PrecioVenta") or 0)
 			prompt.HoldDuration = 1
 		end
 	end
 end
 
-for _, p in ipairs(CollectionService:GetTagged("CristalGirando")) do
-	task.spawn(prepararCristal, p)
+for _, p in ipairs(CollectionService:GetTagged("MascotaGirando")) do
+	task.spawn(prepararMascota, p)
 end
-CollectionService:GetInstanceAddedSignal("CristalGirando"):Connect(function(p)
-	task.spawn(prepararCristal, p)
+CollectionService:GetInstanceAddedSignal("MascotaGirando"):Connect(function(p)
+	task.spawn(prepararMascota, p)
 end)
-CollectionService:GetInstanceRemovedSignal("CristalGirando"):Connect(function(p)
+CollectionService:GetInstanceRemovedSignal("MascotaGirando"):Connect(function(p)
 	girando[p] = nil
 end)
 
 local tiempo = 0
 RunService.RenderStepped:Connect(function(dt)
 	tiempo += dt
-	local flotar = math.sin(tiempo * 2) * 0.3
-	local giro = CFrame.Angles(0, tiempo * 1.5, 0)
-	for parte, original in pairs(girando) do
-		if parte.Parent then
-			parte.CFrame = CFrame.new(original.Position + Vector3.new(0, flotar, 0)) * giro * original.Rotation
+	for modelo, original in pairs(girando) do
+		if modelo.Parent then
+			-- cada mascota se mueve un poco distinto según su posición
+			local fase = original.Position.X * 0.3 + original.Position.Z * 0.2
+			local salto = math.abs(math.sin(tiempo * 3 + fase)) * 0.6
+			local giro = CFrame.Angles(0, math.sin(tiempo * 0.8 + fase) * 0.6, 0)
+			modelo:PivotTo(CFrame.new(original.Position + Vector3.new(0, salto, 0)) * giro * original.Rotation)
 		else
-			girando[parte] = nil
+			girando[modelo] = nil
 		end
 	end
 end)
@@ -493,4 +499,4 @@ task.spawn(function()
 	end
 end)
 
-mostrarAviso("¡Bienvenido a " .. Config.NombreJuego .. "! Comprá cristales en la cinta 💎", false)
+mostrarAviso("¡Bienvenido a " .. Config.NombreJuego .. "! Comprá mascotas en la cinta 🐾", false)
