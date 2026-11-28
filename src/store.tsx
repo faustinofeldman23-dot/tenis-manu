@@ -3,7 +3,7 @@ import { pickBackend, type Backend, type Session } from './backend';
 import { COLLS, type Change, type Coll, type MyClub } from './backend/types';
 import { computeStats, todayISO, type PlayerStats } from './lib';
 import { createSeed } from './seed';
-import type { Booking, Club, Court, Match, OpenMatch, Player, State } from './types';
+import type { Booking, CashMove, Club, Court, Fee, Match, Notice, OpenMatch, Player, State } from './types';
 import { useToast } from './ui';
 
 export type Action =
@@ -24,6 +24,12 @@ export type Action =
   | { type: 'updateClub'; club: Partial<Club> }
   | { type: 'upsertCourt'; court: Court }
   | { type: 'removeCourt'; id: string }
+  | { type: 'payFee'; fee: Fee }
+  | { type: 'deleteFee'; id: string }
+  | { type: 'addCash'; move: CashMove }
+  | { type: 'deleteCash'; id: string }
+  | { type: 'upsertNotice'; notice: Notice }
+  | { type: 'deleteNotice'; id: string }
   | { type: 'reset' };
 
 const slotKey = (b: Pick<Booking, 'courtId' | 'date' | 'hour'>) => `${b.courtId}|${b.date}|${b.hour}`;
@@ -96,6 +102,26 @@ function reducer(s: State, a: Action): State {
         courts: s.courts.filter((c) => c.id !== a.id),
         bookings: s.bookings.filter((b) => b.courtId !== a.id),
       };
+    case 'payFee':
+      return {
+        ...s,
+        fees: [...s.fees.filter((f) => !(f.playerId === a.fee.playerId && f.period === a.fee.period)), a.fee],
+      };
+    case 'deleteFee':
+      return { ...s, fees: s.fees.filter((f) => f.id !== a.id) };
+    case 'addCash':
+      return { ...s, cash: [...s.cash, a.move] };
+    case 'deleteCash':
+      return { ...s, cash: s.cash.filter((c) => c.id !== a.id) };
+    case 'upsertNotice': {
+      const exists = s.notices.some((n) => n.id === a.notice.id);
+      return {
+        ...s,
+        notices: exists ? s.notices.map((n) => (n.id === a.notice.id ? a.notice : n)) : [a.notice, ...s.notices],
+      };
+    }
+    case 'deleteNotice':
+      return { ...s, notices: s.notices.filter((n) => n.id !== a.id) };
     case 'reset':
       return createSeed();
   }
@@ -117,7 +143,7 @@ function diff(prev: State, next: State): Change[] {
   return out;
 }
 
-export const DEFAULT_CLUB: Club = { name: 'Mi club', city: '', openHour: 8, closeHour: 23, peakFrom: 18, whatsapp: '' };
+export const DEFAULT_CLUB: Club = { name: 'Mi club', city: '', openHour: 8, closeHour: 23, peakFrom: 18, whatsapp: '', feeAmount: 0 };
 
 const EMPTY: State = {
   version: 1,
@@ -127,10 +153,13 @@ const EMPTY: State = {
   bookings: [],
   matches: [],
   openMatches: [],
+  fees: [],
+  cash: [],
+  notices: [],
   meId: '',
 };
 
-const GUEST: Player = { id: '__guest', name: 'Invitado', phone: '', baseRating: 1200, joinedAt: todayISO() };
+const GUEST: Player = { id: '__guest', name: 'Invitado', phone: '', baseRating: 1200, joinedAt: todayISO(), isMember: false };
 
 interface Ctx {
   state: State;
@@ -151,6 +180,8 @@ interface Ctx {
   /** Inició sesión pero todavía no creó su perfil de jugador. */
   needsProfile: boolean;
   clubs: ClubsCtx | null;
+  /** Administra el club actual (ve la caja, cobra cuotas, cambia canchas y precios). */
+  isAdmin: boolean;
 }
 
 export interface ClubsCtx {
@@ -165,6 +196,8 @@ export interface ClubsCtx {
   preview(code: string): Promise<{ name: string; city: string } | null>;
   leave(id: string): Promise<void>;
   dismissInvite(): void;
+  members(): Promise<{ userId: string; role: 'admin' | 'socio' }[]>;
+  setRole(userId: string, role: 'admin' | 'socio'): Promise<void>;
 }
 
 const CLUB_KEY = 'saque-club-actual';
@@ -363,6 +396,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setClubId(list[0]?.id ?? null);
       },
       dismissInvite: clearInvite,
+      members: () => api.members(),
+      async setRole(userId, role) {
+        await api.setRole(userId, role);
+        await refreshClubs();
+      },
     };
   }, [backend, myClubs, clubId, clubReady, invite, refreshClubs]);
 
@@ -391,6 +429,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       readOnly,
       needsProfile: backend.kind !== 'local' && ready && !!session?.userId && !!session.canWrite && !mine,
       clubs,
+      isAdmin:
+        backend.kind === 'local' ||
+        (backend.kind === 'artifact' ? !readOnly : !!clubs?.list?.some((c) => c.id === clubs.current && c.role === 'admin')),
     };
   }, [state, dispatch, backend, session, sessionLoaded, ready, notice, readOnly, clubs]);
 

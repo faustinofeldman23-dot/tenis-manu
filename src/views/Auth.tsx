@@ -119,7 +119,7 @@ export function Onboarding() {
     if (name.trim().length < 3) return;
     dispatch({
       type: 'addPlayer',
-      player: { id: uid(), name: name.trim(), phone: phone.trim(), baseRating: level, joinedAt: todayISO(), userId },
+      player: { id: uid(), name: name.trim(), phone: phone.trim(), baseRating: level, joinedAt: todayISO(), userId, isMember: true },
     });
     toast(`¡Bienvenido/a al club, ${name.trim().split(' ')[0]}! 🎾`);
   };

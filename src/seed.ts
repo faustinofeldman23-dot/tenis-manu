@@ -1,5 +1,5 @@
 import { addDays, expected, slotPrice, todayISO, uid } from './lib';
-import type { Booking, Club, Court, Match, OpenMatch, Player, State } from './types';
+import type { Booking, CashMove, Club, Court, Fee, Match, Notice, OpenMatch, Player, State } from './types';
 
 /** Generador pseudoaleatorio con semilla para que la demo sea estable. */
 function rng(seed: number) {
@@ -37,6 +37,7 @@ export function createSeed(): State {
     closeHour: 23,
     peakFrom: 18,
     whatsapp: '',
+    feeAmount: 15000,
   };
 
   const courts: Court[] = [
@@ -52,6 +53,8 @@ export function createSeed(): State {
     phone: '',
     baseRating,
     joinedAt: addDays(today, -120),
+    // Algunos son jugadores externos que solo alquilan cancha.
+    isMember: i % 5 !== 4,
   }));
 
   // Partidos de los últimos 75 días: gana el de más nivel "real" con más probabilidad.
@@ -87,13 +90,15 @@ export function createSeed(): State {
         const indoorBoost = court.indoor ? 0.08 : 0;
         if (rand() < (base + indoorBoost) * futureFactor) {
           const player = players[Math.floor(rand() * players.length)];
+          const note = notes[Math.floor(rand() * notes.length)];
           bookings.push({
             id: uid(),
             courtId: court.id,
             date,
             hour: h,
             playerId: player.id,
-            note: notes[Math.floor(rand() * notes.length)],
+            kind: note === 'Clase con profe' ? 'clase' : 'turno',
+            note,
             paid: d < -2 ? rand() < 0.94 : d <= 0 ? rand() < 0.6 : rand() < 0.25,
             price: slotPrice(court, h, club),
             createdAt: Date.now(),
@@ -116,6 +121,7 @@ export function createSeed(): State {
       date,
       hour: 19,
       playerId: 'p1',
+      kind: 'turno',
       note: 'Turno fijo',
       paid: date < today,
       price: 34000,
@@ -163,5 +169,74 @@ export function createSeed(): State {
     },
   ];
 
-  return { version: 1, club, courts, players, bookings, matches, openMatches, meId: 'p1' };
+  // Mantenimiento de la Cancha 3 mañana a la mañana.
+  const tomorrow = addDays(today, 1);
+  for (let h = 8; h < 11; h++) {
+    const i = bookings.findIndex((b) => b.courtId === 'c3' && b.date === tomorrow && b.hour === h);
+    if (i >= 0) bookings.splice(i, 1);
+    bookings.push({ id: uid(), courtId: 'c3', date: tomorrow, hour: h, playerId: '', kind: 'bloqueo', note: 'Mantenimiento', paid: true, price: 0, createdAt: Date.now() });
+  }
+
+  // Cuotas: los dos meses anteriores casi todos pagaron; este mes, poco más de la mitad.
+  const fees: Fee[] = [];
+  const period = (offset: number) => {
+    const d = new Date();
+    d.setDate(1);
+    d.setMonth(d.getMonth() + offset);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  };
+  for (const [offset, rate] of [[-2, 0.95], [-1, 0.85], [0, 0.55]] as const) {
+    for (const p of players.filter((x) => x.isMember)) {
+      if (rand() < rate) {
+        fees.push({
+          id: uid(),
+          playerId: p.id,
+          period: period(offset),
+          amount: club.feeAmount,
+          method: rand() < 0.6 ? 'Transferencia' : 'Efectivo',
+          paidAt: offset === 0 ? addDays(today, -Math.floor(rand() * 10)) : `${period(offset)}-${String(1 + Math.floor(rand() * 10)).padStart(2, '0')}`,
+          createdAt: Date.now(),
+        });
+      }
+    }
+  }
+
+  // Caja: gastos fijos del club.
+  const cash: CashMove[] = [];
+  const egresos: [string, number, string][] = [
+    ['Sueldos', 2600000, 'Encargado, canchero y secretaría'],
+    ['Servicios', 540000, 'Luz (iluminación nocturna)'],
+    ['Servicios', 95000, 'Agua'],
+    ['Mantenimiento', 780000, 'Polvo de ladrillo y rastrillado'],
+    ['Alquiler', 1800000, 'Alquiler del predio'],
+    ['Insumos', 96000, 'Pelotas para clases'],
+  ];
+  for (const offset of [-2, -1, 0]) {
+    for (const [category, amount, note] of egresos) {
+      if (offset === 0 && category === 'Mantenimiento') continue;
+      cash.push({ id: uid(), date: `${period(offset)}-05`, kind: 'egreso', category, amount, note, createdAt: Date.now() });
+    }
+    cash.push({ id: uid(), date: `${period(offset)}-20`, kind: 'ingreso', category: 'Buffet', amount: 210000 + Math.floor(rand() * 90000), note: 'Ventas del buffet', createdAt: Date.now() });
+  }
+
+  const notices: Notice[] = [
+    {
+      id: uid(),
+      title: 'Torneo de verano: inscripciones abiertas',
+      body: 'Single y dobles, todas las categorías. Arranca el 12 de diciembre. Anotate en secretaría o por WhatsApp.',
+      pinned: true,
+      authorId: 'p1',
+      createdAt: Date.now() - 86400000,
+    },
+    {
+      id: uid(),
+      title: 'Cancha 3 cerrada mañana a la mañana',
+      body: 'Hacemos mantenimiento del polvo de ladrillo de 8 a 11 h.',
+      pinned: false,
+      authorId: 'p1',
+      createdAt: Date.now() - 3600000,
+    },
+  ];
+
+  return { version: 1, club, courts, players, bookings, matches, openMatches, fees, cash, notices, meId: 'p1' };
 }

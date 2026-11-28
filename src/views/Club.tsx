@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { waLink, addDays, dayNum, fmtMoney, formatDay, formatHour, fromISO, todayISO, toCSV, uid, weekdayShort } from '../lib';
 import { useStore } from '../store';
 import type { Court, Surface } from '../types';
@@ -9,7 +9,8 @@ const WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 export default function Club() {
   const { state, dispatch, player, court, mode, clubs } = useStore();
   const toast = useToast();
-  const { bookings, courts, club } = state;
+  const { courts, club } = state;
+  const bookings = useMemo(() => state.bookings.filter((b) => b.kind !== 'bloqueo'), [state.bookings]);
   const today = todayISO();
   const [editCourt, setEditCourt] = useState<Court | null>(null);
   const [addingPlayer, setAddingPlayer] = useState(false);
@@ -313,6 +314,10 @@ export default function Club() {
               ))}
             </select>
           </label>
+          <label className="field">
+            <span>WhatsApp del club</span>
+            <WhatsappInput value={club.whatsapp} onCommit={(whatsapp) => dispatch({ type: 'updateClub', club: { whatsapp } })} />
+          </label>
         </div>
         <div className="row wrap">
           <button className="btn ghost" onClick={() => setAddingPlayer(true)}>
@@ -339,6 +344,8 @@ export default function Club() {
           ))}
         </div>
       </div>
+
+      {clubs && <Admins />}
 
       {editCourt && <CourtEditor court={editCourt} onClose={() => setEditCourt(null)} />}
       {addingPlayer && <AddPlayer onClose={() => setAddingPlayer(false)} />}
@@ -442,7 +449,7 @@ function AddPlayer({ onClose }: { onClose: () => void }) {
           className="btn primary"
           disabled={name.trim().length < 3}
           onClick={() => {
-            dispatch({ type: 'addPlayer', player: { id: uid(), name: name.trim(), phone: phone.trim(), baseRating: level, joinedAt: todayISO() } });
+            dispatch({ type: 'addPlayer', player: { id: uid(), name: name.trim(), phone: phone.trim(), baseRating: level, joinedAt: todayISO(), isMember: true } });
             toast(`${name.trim()} se sumó al club 👋`);
             onClose();
           }}
@@ -559,5 +566,99 @@ function LeaveClub({ name, onLeave }: { name: string; onLeave: () => Promise<voi
     <button className="btn danger-ghost" onClick={() => setSure(true)}>
       Salir de este club
     </button>
+  );
+}
+
+function WhatsappInput({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <input
+      id="club-whatsapp"
+      value={draft ?? value}
+      placeholder="+54 9 11 …"
+      inputMode="tel"
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => {
+        if (draft !== null && draft.trim() !== value) onCommit(draft.trim());
+        setDraft(null);
+      }}
+      onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
+    />
+  );
+}
+
+/** Quiénes administran el club (ven la caja, cobran cuotas, cambian canchas y precios). */
+function Admins() {
+  const { state, clubs, session } = useStore();
+  const toast = useToast();
+  const [roles, setRoles] = useState<{ userId: string; role: 'admin' | 'socio' }[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    clubs
+      ?.members()
+      .then((r) => alive && setRoles(r))
+      .catch(() => alive && setRoles([]));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clubs?.current]);
+
+  if (!clubs) return null;
+  const withAccount = state.players.filter((p) => p.userId);
+  return (
+    <div className="card">
+      <div className="section-bar">
+        <h3>Administradores</h3>
+        <span className="muted small">Ven la caja, cobran cuotas y cambian canchas y precios.</span>
+      </div>
+      {roles === null ? (
+        <p className="muted small">Cargando…</p>
+      ) : withAccount.length === 0 ? (
+        <p className="muted small">Cuando los socios se sumen con su cuenta, vas a poder nombrar a otros administradores.</p>
+      ) : (
+        <ul className="suggest">
+          {withAccount.map((p) => {
+            const role = roles.find((r) => r.userId === p.userId)?.role ?? 'socio';
+            const isMe = p.userId === session?.userId;
+            return (
+              <li key={p.id}>
+                <Avatar name={p.name} id={p.id} size={30} />
+                <div>
+                  <strong>
+                    {p.name}
+                    {isMe ? ' (vos)' : ''}
+                  </strong>
+                  <span className="muted small">{role === 'admin' ? 'Administrador' : 'Socio'}</span>
+                </div>
+                {!isMe && (
+                  <button
+                    className={`btn tiny ${role === 'admin' ? 'ghost' : 'primary'}`}
+                    disabled={busy === p.userId}
+                    onClick={async () => {
+                      const next = role === 'admin' ? 'socio' : 'admin';
+                      setBusy(p.userId!);
+                      try {
+                        await clubs.setRole(p.userId!, next);
+                        setRoles(await clubs.members());
+                        toast(next === 'admin' ? `${p.name} ahora es administrador` : `${p.name} ya no es administrador`);
+                      } catch (e) {
+                        toast((e as Error).message, 'warn');
+                      } finally {
+                        setBusy(null);
+                      }
+                    }}
+                  >
+                    {role === 'admin' ? 'Quitar admin' : 'Hacer admin'}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }

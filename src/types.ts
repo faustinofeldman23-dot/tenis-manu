@@ -9,6 +9,8 @@ export interface Club {
   whatsapp: string;
   /** Código para invitar socios (solo en la versión con cuentas). */
   inviteCode?: string;
+  /** Cuota social mensual; 0 = el club no cobra cuota. */
+  feeAmount: number;
 }
 
 export interface Court {
@@ -28,14 +30,20 @@ export interface Player {
   joinedAt: string;
   /** Cuenta que inició sesión y es dueña de este perfil. */
   userId?: string;
+  /** Socio que paga cuota (false = jugador externo que solo alquila). */
+  isMember: boolean;
 }
+
+export type BookingKind = 'turno' | 'clase' | 'bloqueo';
 
 export interface Booking {
   id: string;
   courtId: string;
   date: string; // YYYY-MM-DD
   hour: number;
+  /** Vacío en una cancha bloqueada. */
   playerId: string;
+  kind: BookingKind;
   note: string;
   paid: boolean;
   price: number;
@@ -68,6 +76,37 @@ export interface OpenMatch {
   createdAt: number;
 }
 
+export interface Fee {
+  id: string;
+  playerId: string;
+  period: string; // YYYY-MM
+  amount: number;
+  method: string;
+  paidAt: string;
+  createdAt: number;
+}
+
+export type CashKind = 'ingreso' | 'egreso';
+
+export interface CashMove {
+  id: string;
+  date: string;
+  kind: CashKind;
+  category: string;
+  amount: number;
+  note: string;
+  createdAt: number;
+}
+
+export interface Notice {
+  id: string;
+  title: string;
+  body: string;
+  pinned: boolean;
+  authorId?: string;
+  createdAt: number;
+}
+
 export interface State {
   version: 1;
   club: Club;
@@ -76,5 +115,8 @@ export interface State {
   bookings: Booking[];
   matches: Match[];
   openMatches: OpenMatch[];
+  fees: Fee[];
+  cash: CashMove[];
+  notices: Notice[];
   meId: string;
 }

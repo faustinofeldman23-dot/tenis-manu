@@ -150,3 +150,25 @@ export const waLink = (text: string, phone?: string) =>
 
 export const toCSV = (rows: (string | number)[][]) =>
   rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+
+/* ---------- meses (cuotas y caja) ---------- */
+const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+/** 'YYYY-MM' de una fecha ISO. */
+export const periodOf = (iso: string) => iso.slice(0, 7);
+export const currentPeriod = () => periodOf(todayISO());
+
+export const shiftPeriod = (period: string, n: number) => {
+  const [y, m] = period.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+};
+
+export const monthLabel = (period: string, withYear = true) => {
+  const [y, m] = period.split('-').map(Number);
+  return withYear ? `${MESES_LARGOS[m - 1]} ${y}` : MESES_LARGOS[m - 1];
+};
+
+export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export const copyText = (text: string) => navigator.clipboard.writeText(text);

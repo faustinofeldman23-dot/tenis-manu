@@ -8,6 +8,9 @@ const TABLE: Record<Coll, string> = {
   bookings: 'bookings',
   matches: 'matches',
   openMatches: 'open_matches',
+  fees: 'fees',
+  cash: 'cash',
+  notices: 'notices',
 };
 const COLL_OF: Record<string, Coll> = Object.fromEntries(Object.entries(TABLE).map(([k, v]) => [v, k as Coll]));
 
@@ -16,9 +19,10 @@ const NULLABLE: Partial<Record<Coll, string[]>> = {
   players: ['userId'],
   bookings: ['seriesId'],
   openMatches: ['bookingId'],
+  notices: ['authorId'],
 };
 /** Columnas del club que la app puede modificar. */
-const CLUB_FIELDS = ['name', 'city', 'openHour', 'closeHour', 'peakFrom', 'whatsapp'];
+const CLUB_FIELDS = ['name', 'city', 'openHour', 'closeHour', 'peakFrom', 'whatsapp', 'feeAmount'];
 /** Columnas que existen solo en la base. */
 const HIDDEN = new Set(['club_id', 'created_at', 'created_by', 'id']);
 
@@ -29,11 +33,13 @@ function toRow(coll: Coll, obj: Record<string, unknown>, clubId: string) {
   const out: Record<string, unknown> = { club_id: clubId };
   for (const [k, v] of Object.entries(obj)) if (v !== undefined) out[snake(k)] = v;
   for (const k of NULLABLE[coll] ?? []) if (obj[k] === undefined) out[snake(k)] = null;
+  if (coll === 'bookings' && !obj.playerId) out.player_id = null;
   return out;
 }
 
 function fromRow(row: Record<string, unknown>, keepId = true) {
   const out: Record<string, unknown> = {};
+  if ('player_id' in row && 'court_id' in row && row.player_id === null) out.playerId = '';
   for (const [k, v] of Object.entries(row)) {
     if (v === null) continue;
     if (HIDDEN.has(k) && !(k === 'id' && keepId)) continue;
@@ -74,6 +80,9 @@ export function supabaseBackend(url: string, key: string): Backend {
       sb.from('bookings').select('*').eq('club_id', id).gte('date', since),
       sb.from('matches').select('*').eq('club_id', id),
       sb.from('open_matches').select('*').eq('club_id', id).gte('date', addDays(todayISO(), -1)),
+      sb.from('fees').select('*').eq('club_id', id).gte('period', addDays(todayISO(), -400).slice(0, 7)),
+      sb.from('cash').select('*').eq('club_id', id).gte('date', addDays(todayISO(), -400)),
+      sb.from('notices').select('*').eq('club_id', id).order('created_at', { ascending: false }).limit(50),
     ]);
     if (id !== clubId || !sink) return;
     const failed = [club, ...rest].find((q) => q.error);
@@ -181,6 +190,15 @@ export function supabaseBackend(url: string, key: string): Backend {
       },
       select(id) {
         clubId = id;
+      },
+      async members() {
+        const { data, error } = await sb.from('club_members').select('user_id, role').eq('club_id', clubId ?? '');
+        if (error) throw new Error(friendly(error.message));
+        return (data ?? []).map((r) => ({ userId: r.user_id as string, role: r.role as 'admin' | 'socio' }));
+      },
+      async setRole(userId, role) {
+        const { error } = await sb.from('club_members').update({ role }).eq('club_id', clubId ?? '').eq('user_id', userId);
+        if (error) throw new Error(friendly(error.message));
       },
       async leave(id) {
         const { data: u } = await sb.auth.getUser();

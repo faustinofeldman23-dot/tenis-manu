@@ -1,7 +1,7 @@
 import type { State } from '../types';
 
 /** Colecciones que se sincronizan con la base de datos. */
-export const COLLS = ['courts', 'players', 'bookings', 'matches', 'openMatches'] as const;
+export const COLLS = ['courts', 'players', 'bookings', 'matches', 'openMatches', 'fees', 'cash', 'notices'] as const;
 export type Coll = (typeof COLLS)[number];
 
 export type Row = { id: string } & Record<string, unknown>;
@@ -62,4 +62,7 @@ export interface ClubsApi {
   /** Elige con qué club trabaja start()/write(). */
   select(id: string): void;
   leave(id: string): Promise<void>;
+  /** Cuentas del club y su rol. */
+  members(): Promise<{ userId: string; role: 'admin' | 'socio' }[]>;
+  setRole(userId: string, role: 'admin' | 'socio'): Promise<void>;
 }

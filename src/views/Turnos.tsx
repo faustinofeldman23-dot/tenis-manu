@@ -3,10 +3,11 @@ import { addDays, dayNum, firstName, fmtMoney, formatDay, formatHour, isPast, mo
 import { useStore } from '../store';
 import type { Booking } from '../types';
 import { Empty } from '../ui';
-import { BookingDetailModal, NewBookingModal } from './booking';
+import { BlockModal, BookingDetailModal, NewBookingModal } from './booking';
 
 export default function Turnos() {
-  const { state, player, me } = useStore();
+  const { state, player, me, isAdmin } = useStore();
+  const [blocking, setBlocking] = useState(false);
   const { club, courts, bookings } = state;
   const [date, setDate] = useState(todayISO());
   const [onlyFree, setOnlyFree] = useState(false);
@@ -54,10 +55,17 @@ export default function Turnos() {
             {formatDay(date)} · <b>{Math.max(0, freeCount)}</b> turnos libres
           </p>
         </div>
+        <div className="head-actions">
+        {isAdmin && (
+          <button className="btn ghost" onClick={() => setBlocking(true)}>
+            🚧 Cerrar canchas
+          </button>
+        )}
         <label className="toggle">
           <input type="checkbox" checked={onlyFree} onChange={(e) => setOnlyFree(e.target.checked)} />
           <span>Solo libres</span>
         </label>
+        </div>
       </div>
 
       {myUpcoming.length > 0 && (
@@ -123,20 +131,31 @@ export default function Turnos() {
               {courts.map((c) => {
                 const b = byDate.get(`${c.id}|${h}`);
                 const past = isPast(date, h);
+                if (b && b.kind === 'bloqueo') {
+                  return (
+                    <button key={c.id} className={`slot blocked ${past ? 'past' : ''}`} onClick={() => setDetail(b)}>
+                      <span className="slot-name">Cerrada</span>
+                      <span className="slot-meta">{b.note}</span>
+                    </button>
+                  );
+                }
                 if (b) {
                   const p = player(b.playerId);
                   const mine = b.playerId === me.id;
                   return (
                     <button
                       key={c.id}
-                      className={`slot booked ${mine ? 'mine' : ''} ${past ? 'past' : ''}`}
+                      className={`slot booked ${b.kind === 'clase' ? 'clase' : ''} ${mine ? 'mine' : ''} ${past ? 'past' : ''}`}
                       onClick={() => setDetail(b)}
                     >
-                      <span className="slot-name">{mine ? 'Vos' : p ? firstName(p.name) : '—'}</span>
+                      <span className="slot-name">
+                        {b.kind === 'clase' && '🎓 '}
+                        {mine ? 'Vos' : p ? firstName(p.name) : '—'}
+                      </span>
                       <span className="slot-meta">
                         {b.seriesId && <span title="Turno fijo">🔁</span>}
                         {b.note && !b.seriesId ? b.note : ''}
-                        <span className={`pay ${b.paid ? 'ok' : 'warn'}`}>{b.paid ? '✓' : '$'}</span>
+                        {isAdmin && <span className={`pay ${b.paid ? 'ok' : 'warn'}`}>{b.paid ? '✓' : '$'}</span>}
                       </span>
                     </button>
                   );
@@ -165,9 +184,12 @@ export default function Turnos() {
         <span><i className="lg free" /> Libre</span>
         <span><i className="lg mine" /> Tuyo</span>
         <span><i className="lg booked" /> Ocupado</span>
+        <span><i className="lg clase" /> Clase</span>
+        <span><i className="lg blocked" /> Cerrada</span>
         <span><i className="lg peak" /> Hora pico (desde {formatHour(club.peakFrom)})</span>
       </div>
 
+      {blocking && <BlockModal date={date} onClose={() => setBlocking(false)} />}
       {newSlot && (
         <NewBookingModal courtId={newSlot.courtId} date={date} hour={newSlot.hour} onClose={() => setNewSlot(null)} />
       )}

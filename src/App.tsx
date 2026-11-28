@@ -2,27 +2,41 @@ import { useEffect, useState } from 'react';
 import { useStore } from './store';
 import { Avatar } from './ui';
 import { AuthScreen, ClubSetup, InviteScreen, Loading, Onboarding } from './views/Auth';
+import Caja from './views/Caja';
 import Club from './views/Club';
+import Hoy from './views/Hoy';
+import MiClub from './views/MiClub';
 import Partidos from './views/Partidos';
 import Ranking from './views/Ranking';
+import Socios from './views/Socios';
 import Turnos from './views/Turnos';
 
-type Tab = 'turnos' | 'partidos' | 'ranking' | 'club';
+type Tab = 'hoy' | 'turnos' | 'socios' | 'caja' | 'partidos' | 'ranking' | 'club' | 'mi-club';
 
-const TABS: { id: Tab; label: string; icon: string }[] = [
+const ADMIN_TABS: { id: Tab; label: string; icon: string }[] = [
+  { id: 'hoy', label: 'Hoy', icon: '☀️' },
+  { id: 'turnos', label: 'Turnos', icon: '📅' },
+  { id: 'socios', label: 'Socios', icon: '👥' },
+  { id: 'caja', label: 'Caja', icon: '💰' },
+  { id: 'partidos', label: 'Partidos', icon: '🤝' },
+  { id: 'ranking', label: 'Ranking', icon: '🏆' },
+  { id: 'club', label: 'Club', icon: '⚙️' },
+];
+
+const PLAYER_TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'turnos', label: 'Turnos', icon: '📅' },
   { id: 'partidos', label: 'Partidos', icon: '🤝' },
   { id: 'ranking', label: 'Ranking', icon: '🏆' },
-  { id: 'club', label: 'Club', icon: '📊' },
+  { id: 'mi-club', label: 'Mi club', icon: '🏠' },
 ];
 
-const readHash = (): Tab => {
+const readHash = (): Tab | null => {
   const h = location.hash.replace('#', '') as Tab;
-  return TABS.some((t) => t.id === h) ? h : 'turnos';
+  return [...ADMIN_TABS, ...PLAYER_TABS].some((t) => t.id === h) ? h : null;
 };
 
 function Account() {
-  const { state, dispatch, me, mode, auth, session, readOnly, clubs } = useStore();
+  const { state, dispatch, me, mode, auth, session, readOnly, clubs, isAdmin } = useStore();
   if (mode === 'local') {
     return (
       <label className="whoami">
@@ -44,7 +58,10 @@ function Account() {
     <div className="whoami">
       <Avatar name={me.name} id={me.id} size={32} />
       <div>
-        <span className="muted small">{readOnly ? 'Solo lectura' : mode === 'artifact' ? 'Con tu cuenta de Claude' : session?.email}</span>
+        <span className="muted small">
+          {readOnly ? 'Solo lectura' : mode === 'artifact' ? 'Con tu cuenta de Claude' : session?.email}
+          {isAdmin ? ' · Admin' : ''}
+        </span>
         <strong className="whoami-name">{me.name}</strong>
         <span className="account-links">
           {clubs && (
@@ -64,8 +81,10 @@ function Account() {
 }
 
 export default function App() {
-  const { state, mode, session, sessionLoaded, ready, needsProfile, notice, readOnly, clubs } = useStore();
-  const [tab, setTab] = useState<Tab>(readHash);
+  const { state, mode, session, sessionLoaded, ready, needsProfile, notice, readOnly, clubs, isAdmin } = useStore();
+  const [hashTab, setTab] = useState<Tab | null>(readHash);
+  const TABS = isAdmin ? ADMIN_TABS : PLAYER_TABS;
+  const tab: Tab = hashTab && TABS.some((t) => t.id === hashTab) ? hashTab : TABS[0].id;
 
   useEffect(() => {
     const onHash = () => setTab(readHash());
@@ -148,10 +167,14 @@ export default function App() {
               : 'Iniciá sesión para reservar y editar.'}
           </div>
         )}
+        {tab === 'hoy' && <Hoy />}
         {tab === 'turnos' && <Turnos />}
+        {tab === 'socios' && <Socios />}
+        {tab === 'caja' && <Caja />}
         {tab === 'partidos' && <Partidos />}
         {tab === 'ranking' && <Ranking />}
         {tab === 'club' && <Club />}
+        {tab === 'mi-club' && <MiClub />}
       </main>
     </div>
   );
