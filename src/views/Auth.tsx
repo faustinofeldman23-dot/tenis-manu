@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { todayISO, uid } from '../lib';
 import { useStore } from '../store';
 import { Avatar, useToast } from '../ui';
@@ -14,7 +14,7 @@ function Logo() {
 
 /** Ingreso con email y contraseña (Supabase). */
 export function AuthScreen() {
-  const { auth } = useStore();
+  const { auth, clubs } = useStore();
   const [mode, setMode] = useState<'in' | 'up'>('in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -50,6 +50,10 @@ export function AuthScreen() {
             <span>Turnos, partidos y ranking de tu club</span>
           </div>
         </div>
+
+        {clubs?.invite && !sent && (
+          <p className="hint">🎾 Te invitaron a un club. Creá tu cuenta (o entrá si ya tenés) y te sumamos.</p>
+        )}
 
         {sent ? (
           <div className="auth-sent">
@@ -198,6 +202,190 @@ export function Loading() {
       <div className="loading" role="status">
         <Logo />
         <span>Cargando el club…</span>
+      </div>
+    </div>
+  );
+}
+
+/** Sin club elegido: crear uno, unirse con código o elegir entre los propios. */
+export function ClubSetup() {
+  const { clubs, auth, session } = useStore();
+  const [mode, setMode] = useState<'create' | 'join'>('create');
+  const [name, setName] = useState('');
+  const [city, setCity] = useState('');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
+  if (!clubs) return null;
+  const list = clubs.list ?? [];
+
+  const run = async (fn: () => Promise<void>, ok: string) => {
+    setError(null);
+    setBusy(true);
+    try {
+      await fn();
+      toast(ok);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="auth">
+      <div className="auth-card wide">
+        <div className="auth-brand">
+          <Logo />
+          <div>
+            <strong>{list.length ? 'Elegí tu club' : '¡Bienvenido/a a Saque!'}</strong>
+            <span>{list.length ? 'O creá uno nuevo / sumate a otro.' : 'Creá tu club o sumate al de alguien con su código.'}</span>
+          </div>
+        </div>
+
+        {list.length > 0 && (
+          <div className="club-list">
+            {list.map((c) => (
+              <button key={c.id} className="club-pick" onClick={() => clubs.choose(c.id)}>
+                <strong>{c.name}</strong>
+                <span className="muted small">
+                  {c.city || 'Sin ciudad'} · {c.role === 'admin' ? 'Administrás este club' : 'Socio'}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="seg auth-tabs" role="tablist">
+          <button role="tab" aria-selected={mode === 'create'} className={mode === 'create' ? 'on' : ''} onClick={() => setMode('create')}>
+            Crear un club
+          </button>
+          <button role="tab" aria-selected={mode === 'join'} className={mode === 'join' ? 'on' : ''} onClick={() => setMode('join')}>
+            Tengo un código
+          </button>
+        </div>
+
+        {mode === 'create' ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void run(() => clubs.create(name.trim(), city.trim()), `Club "${name.trim()}" creado 🎉`);
+            }}
+          >
+            <label className="field">
+              <span>Nombre del club</span>
+              <input id="club-new-name" required minLength={3} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej: Club Atlético Ribera" />
+            </label>
+            <label className="field">
+              <span>Ciudad (opcional)</span>
+              <input id="club-new-city" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Ej: Rosario" />
+            </label>
+            <p className="hint">Arrancás con 2 canchas de ejemplo. Después las editás o agregás más desde la sección Club.</p>
+            {error && <p className="hint warn">{error}</p>}
+            <button className="btn primary full" disabled={busy || name.trim().length < 3}>
+              {busy ? 'Creando…' : 'Crear mi club'}
+            </button>
+          </form>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void run(() => clubs.join(code), 'Te sumaste al club 🎾');
+            }}
+          >
+            <label className="field">
+              <span>Código de invitación</span>
+              <input
+                id="club-code"
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                placeholder="Ej: 7F3A9C"
+                maxLength={6}
+                className="code-input"
+                autoComplete="off"
+              />
+            </label>
+            <p className="hint">Pediselo a quien administra el club: lo ve en la sección Club.</p>
+            {error && <p className="hint warn">{error}</p>}
+            <button className="btn primary full" disabled={busy || code.trim().length < 6}>
+              {busy ? 'Buscando…' : 'Sumarme'}
+            </button>
+          </form>
+        )}
+
+        {auth.signOut && (
+          <button className="btn ghost full" onClick={() => void auth.signOut!()}>
+            Salir ({session?.email})
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Llegó con un link de invitación: confirmar antes de sumarse. */
+export function InviteScreen() {
+  const { clubs } = useStore();
+  const toast = useToast();
+  const [info, setInfo] = useState<{ name: string; city: string } | null | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const code = clubs?.invite ?? '';
+
+  useEffect(() => {
+    let alive = true;
+    void clubs?.preview(code).then((r) => alive && setInfo(r));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code]);
+
+  if (!clubs) return null;
+  return (
+    <div className="auth">
+      <div className="auth-card">
+        <div className="auth-brand">
+          <Logo />
+          <div>
+            <strong>Te invitaron a un club</strong>
+            <span>Código {code}</span>
+          </div>
+        </div>
+        {info === undefined ? (
+          <p className="muted">Buscando el club…</p>
+        ) : info === null ? (
+          <p className="hint warn">Ese link de invitación no es válido. Pedile uno nuevo a quien te lo mandó.</p>
+        ) : (
+          <div className="invite-club">
+            <strong>{info.name}</strong>
+            {info.city && <span className="muted">{info.city}</span>}
+          </div>
+        )}
+        {error && <p className="hint warn">{error}</p>}
+        {info && (
+          <button
+            className="btn primary full"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await clubs.join(code);
+                toast(`Te sumaste a ${info.name} 🎾`);
+              } catch (e) {
+                setError((e as Error).message);
+                setBusy(false);
+              }
+            }}
+          >
+            {busy ? 'Sumándote…' : `Sumarme a ${info.name}`}
+          </button>
+        )}
+        <button className="btn ghost full" onClick={clubs.dismissInvite}>
+          {info ? 'Ahora no' : 'Seguir sin sumarme'}
+        </button>
       </div>
     </div>
   );

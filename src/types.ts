@@ -7,6 +7,8 @@ export interface Club {
   closeHour: number; // hora de cierre (último turno empieza closeHour - 1)
   peakFrom: number; // desde qué hora rige la tarifa pico
   whatsapp: string;
+  /** Código para invitar socios (solo en la versión con cuentas). */
+  inviteCode?: string;
 }
 
 export interface Court {

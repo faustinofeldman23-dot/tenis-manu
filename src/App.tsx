@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useStore } from './store';
 import { Avatar } from './ui';
-import { AuthScreen, Loading, Onboarding } from './views/Auth';
+import { AuthScreen, ClubSetup, InviteScreen, Loading, Onboarding } from './views/Auth';
 import Club from './views/Club';
 import Partidos from './views/Partidos';
 import Ranking from './views/Ranking';
@@ -22,7 +22,7 @@ const readHash = (): Tab => {
 };
 
 function Account() {
-  const { state, dispatch, me, mode, auth, session, readOnly } = useStore();
+  const { state, dispatch, me, mode, auth, session, readOnly, clubs } = useStore();
   if (mode === 'local') {
     return (
       <label className="whoami">
@@ -46,18 +46,25 @@ function Account() {
       <div>
         <span className="muted small">{readOnly ? 'Solo lectura' : mode === 'artifact' ? 'Con tu cuenta de Claude' : session?.email}</span>
         <strong className="whoami-name">{me.name}</strong>
-        {auth.signOut && session?.userId && (
-          <button className="link-btn" onClick={() => void auth.signOut!()}>
-            Cerrar sesión
-          </button>
-        )}
+        <span className="account-links">
+          {clubs && (
+            <button className="link-btn" onClick={() => clubs.choose(null)}>
+              Cambiar de club
+            </button>
+          )}
+          {auth.signOut && session?.userId && (
+            <button className="link-btn" onClick={() => void auth.signOut!()}>
+              Cerrar sesión
+            </button>
+          )}
+        </span>
       </div>
     </div>
   );
 }
 
 export default function App() {
-  const { state, mode, session, sessionLoaded, ready, needsProfile, notice, readOnly } = useStore();
+  const { state, mode, session, sessionLoaded, ready, needsProfile, notice, readOnly, clubs } = useStore();
   const [tab, setTab] = useState<Tab>(readHash);
 
   useEffect(() => {
@@ -72,6 +79,9 @@ export default function App() {
 
   if (!sessionLoaded) return <Loading />;
   if (mode === 'supabase' && !session?.userId) return <AuthScreen />;
+  if (clubs && clubs.list === null) return <Loading />;
+  if (clubs?.invite) return <InviteScreen />;
+  if (clubs && !clubs.current) return <ClubSetup />;
   if (!ready) return <Loading />;
   if (needsProfile) return <Onboarding />;
 

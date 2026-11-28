@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react';
-import { addDays, dayNum, fmtMoney, formatDay, formatHour, fromISO, todayISO, toCSV, uid, weekdayShort } from '../lib';
+import { waLink, addDays, dayNum, fmtMoney, formatDay, formatHour, fromISO, todayISO, toCSV, uid, weekdayShort } from '../lib';
 import { useStore } from '../store';
 import type { Court, Surface } from '../types';
 import { Avatar, Modal, useToast } from '../ui';
@@ -7,7 +7,7 @@ import { Avatar, Modal, useToast } from '../ui';
 const WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
 export default function Club() {
-  const { state, dispatch, player, court, mode } = useStore();
+  const { state, dispatch, player, court, mode, clubs } = useStore();
   const toast = useToast();
   const { bookings, courts, club } = state;
   const today = todayISO();
@@ -105,6 +105,8 @@ export default function Club() {
           Copiar turnos (CSV)
         </button>
       </div>
+
+      {clubs && club.inviteCode && <InviteCard name={club.name} code={club.inviteCode} />}
 
       <div className="kpis">
         <div className="kpi">
@@ -316,6 +318,9 @@ export default function Club() {
           <button className="btn ghost" onClick={() => setAddingPlayer(true)}>
             + Agregar socio/jugador
           </button>
+          {clubs?.current && (
+            <LeaveClub onLeave={() => clubs.leave(clubs.current!)} name={club.name} />
+          )}
           {mode === 'local' && (!confirmReset ? (
             <button className="btn danger-ghost" onClick={() => setConfirmReset(true)}>
               Restaurar datos de demo
@@ -495,5 +500,64 @@ function ClubNameInput({ value, onCommit }: { value: string; onCommit: (v: strin
       onBlur={commit}
       onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
     />
+  );
+}
+
+/** Link y código para que los socios se sumen al club. */
+function InviteCard({ name, code }: { name: string; code: string }) {
+  const toast = useToast();
+  const link = `${location.origin}${location.pathname}?club=${code}`;
+  const copy = () =>
+    navigator.clipboard
+      .writeText(link)
+      .then(() => toast('Link copiado: mandáselo a tus socios'))
+      .catch(() => toast('No se pudo copiar. Seleccioná el link y copialo a mano.', 'warn'));
+  return (
+    <div className="card invite-card">
+      <div className="invite-code" aria-label={`Código ${code.split('').join(' ')}`}>
+        {code}
+      </div>
+      <div>
+        <h3>Invitá a los socios</h3>
+        <p className="muted small" style={{ margin: 0 }}>
+          Quien abra este link crea su cuenta y entra directo a {name}. También pueden poner el código a mano.
+        </p>
+        <p className="invite-link">{link}</p>
+        <div className="row">
+          <button className="btn primary tiny" onClick={copy}>
+            Copiar link
+          </button>
+          <a
+            className="btn whatsapp tiny"
+            target="_blank"
+            rel="noreferrer"
+            href={waLink(`🎾 Sumate a ${name} en Saque para reservar canchas y armar partidos: ${link}`)}
+          >
+            Mandar por WhatsApp
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LeaveClub({ name, onLeave }: { name: string; onLeave: () => Promise<void> }) {
+  const [sure, setSure] = useState(false);
+  const toast = useToast();
+  return sure ? (
+    <button
+      className="btn danger"
+      onClick={() =>
+        onLeave()
+          .then(() => toast(`Saliste de ${name}`, 'warn'))
+          .catch((e: Error) => toast(e.message, 'warn'))
+      }
+    >
+      Sí, salir de {name}
+    </button>
+  ) : (
+    <button className="btn danger-ghost" onClick={() => setSure(true)}>
+      Salir de este club
+    </button>
   );
 }

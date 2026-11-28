@@ -35,6 +35,8 @@ export interface Backend {
   write(changes: Change[], next: State): Promise<void>;
   /** Vuelve a leer todo desde la base (después de un error al guardar). */
   reload?(): void;
+  /** Solo con cuentas: los clubes del usuario. */
+  clubs?: ClubsApi;
   auth: {
     kind: 'none' | 'password' | 'claude';
     session(): Promise<Session>;
@@ -43,4 +45,21 @@ export interface Backend {
     signUp?(email: string, password: string): Promise<{ needsConfirm: boolean }>;
     signOut?(): Promise<void>;
   };
+}
+
+export interface MyClub {
+  id: string;
+  name: string;
+  city: string;
+  role: 'admin' | 'socio';
+}
+
+export interface ClubsApi {
+  mine(): Promise<MyClub[]>;
+  create(name: string, city: string): Promise<string>;
+  join(code: string): Promise<string>;
+  preview(code: string): Promise<{ name: string; city: string } | null>;
+  /** Elige con qué club trabaja start()/write(). */
+  select(id: string): void;
+  leave(id: string): Promise<void>;
 }

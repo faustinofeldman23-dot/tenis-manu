@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { pickBackend, type Backend, type Session } from './backend';
-import { COLLS, type Change, type Coll } from './backend/types';
+import { COLLS, type Change, type Coll, type MyClub } from './backend/types';
 import { computeStats, todayISO, type PlayerStats } from './lib';
 import { createSeed } from './seed';
 import type { Booking, Club, Court, Match, OpenMatch, Player, State } from './types';
@@ -150,6 +150,55 @@ interface Ctx {
   readOnly: boolean;
   /** Inició sesión pero todavía no creó su perfil de jugador. */
   needsProfile: boolean;
+  clubs: ClubsCtx | null;
+}
+
+export interface ClubsCtx {
+  /** null mientras se cargan. */
+  list: MyClub[] | null;
+  current: string | null;
+  /** Código de invitación que llegó en el link, si hay. */
+  invite: string | null;
+  choose(id: string | null): void;
+  create(name: string, city: string): Promise<void>;
+  join(code: string): Promise<void>;
+  preview(code: string): Promise<{ name: string; city: string } | null>;
+  leave(id: string): Promise<void>;
+  dismissInvite(): void;
+}
+
+const CLUB_KEY = 'saque-club-actual';
+const INVITE_KEY = 'saque-invitacion';
+const safeGet = (k: string) => {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+};
+const safeSet = (k: string, v: string | null) => {
+  try {
+    if (v === null) localStorage.removeItem(k);
+    else localStorage.setItem(k, v);
+  } catch {
+    /* ignorado */
+  }
+};
+
+/** Lee ?club=CODIGO del link de invitación y lo guarda hasta que la persona entre. */
+function readInvite(): string | null {
+  try {
+    const url = new URL(location.href);
+    const code = url.searchParams.get('club');
+    if (code) {
+      safeSet(INVITE_KEY, code.toUpperCase());
+      url.searchParams.delete('club');
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
+  } catch {
+    /* ignorado */
+  }
+  return safeGet(INVITE_KEY);
 }
 
 const StoreCtx = createContext<Ctx | null>(null);
@@ -163,6 +212,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [sessionLoaded, setSessionLoaded] = useState(false);
+  const [myClubs, setMyClubs] = useState<MyClub[] | null>(null);
+  const [clubId, setClubId] = useState<string | null>(() => safeGet(CLUB_KEY));
+  const [invite, setInvite] = useState<string | null>(() => (backend.clubs ? readInvite() : null));
 
   const apply = useCallback((fn: (s: State) => State) => {
     ref.current = fn(ref.current);
@@ -186,8 +238,42 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
   }, [backend]);
 
-  // Con login por email, los datos se leen recién cuando hay sesión.
-  const startKey = backend.auth.kind === 'password' ? (session?.userId ?? null) : sessionLoaded ? 'on' : null;
+  const refreshClubs = useCallback(async () => {
+    if (!backend.clubs) return [];
+    const list = await backend.clubs.mine();
+    setMyClubs(list);
+    return list;
+  }, [backend]);
+
+  useEffect(() => {
+    if (!backend.clubs) return;
+    if (!session?.userId) {
+      setMyClubs(null);
+      return;
+    }
+    refreshClubs()
+      .then((list) => {
+        // Si el club recordado ya no es tuyo, o tenés uno solo, elegimos solos.
+        setClubId((cur) => (cur && list.some((c) => c.id === cur) ? cur : list.length === 1 ? list[0].id : null));
+      })
+      .catch((e: Error) => {
+        setNotice(e.message);
+        setMyClubs([]);
+      });
+  }, [backend, session?.userId, refreshClubs]);
+
+  useEffect(() => safeSet(CLUB_KEY, clubId), [clubId]);
+
+  // Los datos se leen recién cuando hay sesión (y, con cuentas, un club elegido).
+  const clubReady = !backend.clubs || (!!clubId && !!myClubs?.some((c) => c.id === clubId));
+  const startKey =
+    backend.auth.kind === 'password'
+      ? session?.userId && clubReady
+        ? `${session.userId}:${clubId}`
+        : null
+      : sessionLoaded
+        ? 'on'
+        : null;
 
   useEffect(() => {
     if (!startKey) {
@@ -195,6 +281,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setReady(false);
       return;
     }
+    if (backend.clubs && clubId) backend.clubs.select(clubId);
+    setReady(false);
+    apply(() => EMPTY);
     const stop = backend.start({
       replace(coll, rows) {
         apply((s) =>
@@ -220,7 +309,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setMe: (id) => apply((s) => ({ ...s, meId: id })),
     });
     return stop;
-  }, [backend, startKey, apply]);
+  }, [backend, startKey, clubId, apply]);
 
   const readOnly = backend.kind !== 'local' && !session?.canWrite;
 
@@ -243,6 +332,39 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     [backend, readOnly, apply, toast],
   );
+
+  const clubs = useMemo<ClubsCtx | null>(() => {
+    const api = backend.clubs;
+    if (!api) return null;
+    const clearInvite = () => {
+      safeSet(INVITE_KEY, null);
+      setInvite(null);
+    };
+    return {
+      list: myClubs,
+      current: clubReady ? clubId : null,
+      invite,
+      choose: setClubId,
+      async create(name, city) {
+        const id = await api.create(name, city);
+        await refreshClubs();
+        setClubId(id);
+      },
+      async join(code) {
+        const id = await api.join(code);
+        clearInvite();
+        await refreshClubs();
+        setClubId(id);
+      },
+      preview: (code) => api.preview(code),
+      async leave(id) {
+        await api.leave(id);
+        const list = await refreshClubs();
+        setClubId(list[0]?.id ?? null);
+      },
+      dismissInvite: clearInvite,
+    };
+  }, [backend, myClubs, clubId, clubReady, invite, refreshClubs]);
 
   const value = useMemo<Ctx>(() => {
     const pMap = new Map(state.players.map((p) => [p.id, p]));
@@ -268,8 +390,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       notice,
       readOnly,
       needsProfile: backend.kind !== 'local' && ready && !!session?.userId && !!session.canWrite && !mine,
+      clubs,
     };
-  }, [state, dispatch, backend, session, sessionLoaded, ready, notice, readOnly]);
+  }, [state, dispatch, backend, session, sessionLoaded, ready, notice, readOnly, clubs]);
 
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }
