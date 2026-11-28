@@ -3,7 +3,7 @@ import { pickBackend, type Backend, type Session } from './backend';
 import { COLLS, type Change, type Coll, type MyClub } from './backend/types';
 import { computeStats, todayISO, type PlayerStats } from './lib';
 import { createSeed } from './seed';
-import type { Booking, CashMove, Club, Court, Fee, Match, Notice, OpenMatch, Player, State } from './types';
+import type { Booking, CashMove, Club, Court, Fee, Match, Notice, OpenMatch, Player, State, Tournament } from './types';
 import { useToast } from './ui';
 
 export type Action =
@@ -30,6 +30,9 @@ export type Action =
   | { type: 'deleteCash'; id: string }
   | { type: 'upsertNotice'; notice: Notice }
   | { type: 'deleteNotice'; id: string }
+  | { type: 'upsertTournament'; tournament: Tournament }
+  | { type: 'deleteTournament'; id: string }
+  | { type: 'joinTournament'; id: string; playerId: string; leave: boolean }
   | { type: 'reset' };
 
 const slotKey = (b: Pick<Booking, 'courtId' | 'date' | 'hour'>) => `${b.courtId}|${b.date}|${b.hour}`;
@@ -122,6 +125,28 @@ function reducer(s: State, a: Action): State {
     }
     case 'deleteNotice':
       return { ...s, notices: s.notices.filter((n) => n.id !== a.id) };
+    case 'upsertTournament': {
+      const exists = s.tournaments.some((t) => t.id === a.tournament.id);
+      return {
+        ...s,
+        tournaments: exists ? s.tournaments.map((t) => (t.id === a.tournament.id ? a.tournament : t)) : [a.tournament, ...s.tournaments],
+      };
+    }
+    case 'deleteTournament':
+      return { ...s, tournaments: s.tournaments.filter((t) => t.id !== a.id) };
+    case 'joinTournament':
+      return {
+        ...s,
+        tournaments: s.tournaments.map((t) =>
+          t.id !== a.id || t.status !== 'inscripcion'
+            ? t
+            : a.leave
+              ? { ...t, players: t.players.filter((p) => p !== a.playerId), paid: t.paid.filter((p) => p !== a.playerId) }
+              : t.players.includes(a.playerId)
+                ? t
+                : { ...t, players: [...t.players, a.playerId] },
+        ),
+      };
     case 'reset':
       return createSeed();
   }
@@ -156,6 +181,7 @@ const EMPTY: State = {
   fees: [],
   cash: [],
   notices: [],
+  tournaments: [],
   meId: '',
 };
 
@@ -356,6 +382,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const next = reducer(prev, a);
       if (next === prev) return;
       apply(() => next);
+      // Con cuentas, cada socio se inscribe a sí mismo por una función segura de la base.
+      if (a.type === 'joinTournament' && backend.clubs) {
+        backend.clubs.joinTournament(a.id, a.leave).catch((err: Error) => {
+          toast(err.message, 'warn');
+          backend.reload?.();
+        });
+        return;
+      }
       const changes = diff(prev, next);
       if (!changes.length && backend.kind !== 'local') return;
       backend.write(changes, next).catch((err: Error) => {

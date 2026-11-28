@@ -60,8 +60,8 @@ export default function Hoy() {
       </div>
 
       <div className="quick">
-        <button onClick={() => go('turnos')}>
-          <span aria-hidden>📅</span>Reservar turno
+        <button onClick={() => go('reservas')}>
+          <span aria-hidden>📅</span>Ver reservas
         </button>
         <button onClick={() => setBlocking(true)}>
           <span aria-hidden>🚧</span>Cerrar canchas
@@ -71,6 +71,9 @@ export default function Hoy() {
         </button>
         <button onClick={() => go('socios')}>
           <span aria-hidden>💳</span>Cobrar cuotas
+        </button>
+        <button onClick={() => go('torneos')}>
+          <span aria-hidden>🏆</span>Torneos
         </button>
       </div>
 
@@ -211,6 +214,29 @@ export default function Hoy() {
               </button>
             )}
           </div>
+          {state.tournaments.some((t) => t.status !== 'terminado') && (
+            <div className="card">
+              <div className="section-bar">
+                <h3>🏆 Torneos activos</h3>
+                <button className="link-btn" onClick={() => go('torneos')}>
+                  Ver
+                </button>
+              </div>
+              <ul className="results">
+                {state.tournaments
+                  .filter((t) => t.status !== 'terminado')
+                  .map((t) => (
+                    <li key={t.id}>
+                      <b>{t.name}</b>
+                      <span className="muted small">
+                        {t.status === 'inscripcion' ? 'Inscripción abierta' : 'En juego'} · {t.players.length} inscriptos
+                        {t.entryFee ? ` · ${t.players.length - t.paid.length} sin pagar` : ''}
+                      </span>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          )}
           <Notices limit={3} compact />
         </aside>
       </div>

@@ -1,5 +1,6 @@
 import { addDays, expected, slotPrice, todayISO, uid } from './lib';
-import type { Booking, CashMove, Club, Court, Fee, Match, Notice, OpenMatch, Player, State } from './types';
+import { buildBracket, propagate, roundsOf } from './bracket';
+import type { Booking, CashMove, Club, Court, Fee, Match, Notice, OpenMatch, Player, State, Tournament } from './types';
 
 /** Generador pseudoaleatorio con semilla para que la demo sea estable. */
 function rng(seed: number) {
@@ -238,5 +239,59 @@ export function createSeed(): State {
     },
   ];
 
-  return { version: 1, club, courts, players, bookings, matches, openMatches, fees, cash, notices, meId: 'p1' };
+  // Torneos: uno terminado, uno en curso y uno con la inscripción abierta.
+  const play = (ids: string[], upTo: number) => {
+    let b = buildBracket(ids);
+    for (let r = 1; r <= Math.min(upTo, roundsOf(b)); r++) {
+      b = propagate(
+        b.map((m) =>
+          m.round === r && m.a && m.b && !m.winner
+            ? { ...m, winner: rand() < 0.5 ? m.a : m.b, score: rand() < 0.5 ? '6-3 6-4' : '7-5 4-6 10-7' }
+            : m,
+        ),
+      );
+    }
+    return b;
+  };
+  const ids = players.map((p) => p.id);
+  const tournaments: Tournament[] = [
+    {
+      id: uid(),
+      name: 'Torneo Apertura',
+      category: 'Single libre',
+      startDate: addDays(today, -40),
+      entryFee: 12000,
+      status: 'terminado',
+      players: ids.slice(0, 8),
+      paid: ids.slice(0, 8),
+      bracket: play(ids.slice(0, 8), 3),
+      createdAt: Date.now() - 50 * 86400000,
+    },
+    {
+      id: uid(),
+      name: 'Copa Primavera',
+      category: 'Single · Tercera',
+      startDate: addDays(today, -3),
+      entryFee: 15000,
+      status: 'en_curso',
+      players: ids.slice(2, 12),
+      paid: ids.slice(2, 10),
+      bracket: play(ids.slice(2, 12), 1),
+      createdAt: Date.now() - 10 * 86400000,
+    },
+    {
+      id: uid(),
+      name: 'Torneo de Verano',
+      category: 'Single libre',
+      startDate: addDays(today, 14),
+      entryFee: 18000,
+      status: 'inscripcion',
+      players: ['p2', 'p3', 'p5', 'p7', 'p9'],
+      paid: ['p2', 'p5'],
+      bracket: [],
+      createdAt: Date.now() - 86400000,
+    },
+  ];
+
+  return { version: 1, club, courts, players, bookings, matches, openMatches, fees, cash, notices, tournaments, meId: 'p1' };
 }

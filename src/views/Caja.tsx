@@ -24,6 +24,9 @@ export function monthSummary(state: State, period: string) {
   const cuotasTotal = cuotas.reduce((a, f) => a + f.amount, 0);
   if (turnosTotal) ingresosCat.set('Turnos cobrados', turnosTotal);
   if (cuotasTotal) ingresosCat.set('Cuotas sociales', cuotasTotal);
+  const torneos = state.tournaments.filter((t) => t.entryFee > 0 && t.paid.length && periodOf(t.startDate) === period);
+  const torneosTotal = torneos.reduce((a, t) => a + t.entryFee * t.paid.length, 0);
+  if (torneosTotal) ingresosCat.set('Inscripciones a torneos', torneosTotal);
   const egresosCat = byCat('egreso');
   const sum = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b, 0);
   const ingresos = sum(ingresosCat);

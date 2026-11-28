@@ -6,32 +6,30 @@ import Caja from './views/Caja';
 import Club from './views/Club';
 import Hoy from './views/Hoy';
 import MiClub from './views/MiClub';
-import Partidos from './views/Partidos';
-import Ranking from './views/Ranking';
 import Socios from './views/Socios';
-import Turnos from './views/Turnos';
+import Torneos from './views/Torneos';
+import Reservas from './views/Turnos';
 
-type Tab = 'hoy' | 'turnos' | 'socios' | 'caja' | 'partidos' | 'ranking' | 'club' | 'mi-club';
+type Tab = 'hoy' | 'reservas' | 'torneos' | 'socios' | 'caja' | 'club' | 'mi-club';
 
 const ADMIN_TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'hoy', label: 'Hoy', icon: '☀️' },
-  { id: 'turnos', label: 'Turnos', icon: '📅' },
+  { id: 'reservas', label: 'Reservas', icon: '📅' },
+  { id: 'torneos', label: 'Torneos', icon: '🏆' },
   { id: 'socios', label: 'Socios', icon: '👥' },
   { id: 'caja', label: 'Caja', icon: '💰' },
-  { id: 'partidos', label: 'Partidos', icon: '🤝' },
-  { id: 'ranking', label: 'Ranking', icon: '🏆' },
   { id: 'club', label: 'Club', icon: '⚙️' },
 ];
 
 const PLAYER_TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: 'turnos', label: 'Turnos', icon: '📅' },
-  { id: 'partidos', label: 'Partidos', icon: '🤝' },
-  { id: 'ranking', label: 'Ranking', icon: '🏆' },
+  { id: 'reservas', label: 'Reservas', icon: '📅' },
+  { id: 'torneos', label: 'Torneos', icon: '🏆' },
   { id: 'mi-club', label: 'Mi club', icon: '🏠' },
 ];
 
 const readHash = (): Tab | null => {
-  const h = location.hash.replace('#', '') as Tab;
+  const raw = location.hash.replace('#', '');
+  const h = (raw === 'turnos' ? 'reservas' : raw) as Tab;
   return [...ADMIN_TABS, ...PLAYER_TABS].some((t) => t.id === h) ? h : null;
 };
 
@@ -168,11 +166,10 @@ export default function App() {
           </div>
         )}
         {tab === 'hoy' && <Hoy />}
-        {tab === 'turnos' && <Turnos />}
+        {tab === 'reservas' && <Reservas />}
+        {tab === 'torneos' && <Torneos />}
         {tab === 'socios' && <Socios />}
         {tab === 'caja' && <Caja />}
-        {tab === 'partidos' && <Partidos />}
-        {tab === 'ranking' && <Ranking />}
         {tab === 'club' && <Club />}
         {tab === 'mi-club' && <MiClub />}
       </main>

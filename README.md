@@ -4,12 +4,17 @@ App web (funciona en celular y compu) para que un club de tenis o pádel deje de
 
 ## Qué hace
 
-| Sección | Para el jugador | Para el club |
-|---|---|---|
-| **Turnos** | Ve las canchas libres de los próximos 14 días y reserva en 2 toques. Puede sacar un **turno fijo** semanal (4, 8 o 12 semanas) y compartirlo por WhatsApp. | Grilla por cancha y hora, tarifa normal y de hora pico, estado de pago de cada turno. |
-| **Partidos** | Publica "busco partido" (single o dobles) filtrado por nivel. Cuando se llena, reserva la cancha directo. Recibe **rivales sugeridos** de su nivel que hace rato no enfrenta. | Más partidos significa más canchas alquiladas. |
-| **Ranking** | Ranking **ELO** automático (ganarle a uno mejor suma más), categorías de Primera a Quinta, racha, historial, gráfico de evolución y mano a mano. | Genera comunidad y hace que la gente vuelva. |
-| **Club** | — | Cobrado hoy y en el mes, ocupación con tendencia, **cobros pendientes** con botón "Cobrar", ingresos de 14 días, **mapa de calor** de horarios, mejores clientes, gestión de canchas y precios, exportación a CSV. |
+| Sección | Para qué sirve |
+|---|---|
+| **Hoy** | Resumen del administrador: agenda del día con cobro de turnos, cuotas adeudadas, torneos activos, avisos y accesos rápidos. |
+| **Reservas** | Estado de cada cancha en este momento (libre, reservada y por quién, cerrada) y grilla de reservas por día. Clases y cierre de canchas por lluvia o mantenimiento. |
+| **Torneos** | Inscripción (los socios se anotan solos), cobro de inscripción, sorteo del cuadro de eliminación directa, carga de resultados y campeón. |
+| **Socios** | Cuota mensual, quién pagó y quién debe, cobro por medio de pago, recordatorio por WhatsApp, socios y jugadores externos. |
+| **Caja** | Turnos, cuotas e inscripciones se suman solos; gastos y otros ingresos por categoría; resultado del mes y tendencia de 6 meses. |
+| **Club** | Canchas, horarios, WhatsApp del club, link de invitación y administradores. |
+| **Mi club** (socios) | Avisos, estado de la cuota y próximas reservas. |
+
+Los socios solo ven Reservas, Torneos y Mi club. La caja, las cuotas de los demás y la configuración son solo para administradores (lo controla la base de datos con RLS).
 
 ## App publicada
 
@@ -40,9 +45,9 @@ npm run build               # genera /dist (Vercel compila esto solo)
 
 ### Base de datos (Supabase, proyecto `saque`)
 
-Tablas `clubs`, `club_members`, `courts`, `players`, `bookings`, `matches` y `open_matches`. Cada socio
+Tablas `clubs`, `club_members`, `courts`, `players`, `bookings`, `fees`, `cash`, `notices` y `tournaments`. Cada socio
 puede ver y editar todo lo de los clubes a los que pertenece y nada de los demás. Las funciones
-`create_club`, `join_club` y `club_preview` crean clubes y suman socios por código.
+`create_club`, `join_club`, `club_preview` y `join_tournament` crean clubes, suman socios por código e inscriben a torneos.
 
 ## Modelo de negocio
 

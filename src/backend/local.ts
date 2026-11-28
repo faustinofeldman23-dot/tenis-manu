@@ -2,7 +2,7 @@ import { createSeed } from '../seed';
 import type { State } from '../types';
 import { COLLS, type Backend } from './types';
 
-const KEY = 'saque-club-v2';
+const KEY = 'saque-club-v3';
 
 /** Modo demo: datos de ejemplo guardados solo en este navegador. */
 export function localBackend(): Backend {

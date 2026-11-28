@@ -60,9 +60,9 @@ export default function MiClub() {
           )}
 
           <div className="card">
-            <h3>Mis próximos turnos</h3>
+            <h3>Mis próximas reservas</h3>
             {mine.length === 0 ? (
-              <p className="muted small">No tenés turnos reservados.</p>
+              <p className="muted small">No tenés canchas reservadas.</p>
             ) : (
               <ul className="results">
                 {mine.map((b) => (

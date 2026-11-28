@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { addDays, dayNum, firstName, fmtMoney, formatDay, formatHour, isPast, monthShort, slotPrice, todayISO, weekdayShort } from '../lib';
+import { addDays, dayNum, firstName, formatDay, formatHour, isPast, monthShort, todayISO, weekdayShort } from '../lib';
 import { useStore } from '../store';
 import type { Booking } from '../types';
 import { Empty } from '../ui';
@@ -50,7 +50,7 @@ export default function Turnos() {
     <section className="view">
       <div className="view-head">
         <div>
-          <h1>Turnos</h1>
+          <h1>Reservas</h1>
           <p className="muted">
             {formatDay(date)} · <b>{Math.max(0, freeCount)}</b> turnos libres
           </p>
@@ -70,7 +70,7 @@ export default function Turnos() {
 
       {myUpcoming.length > 0 && (
         <div className="my-strip">
-          <span className="eyebrow">Tus próximos turnos</span>
+          <span className="eyebrow">Tus próximas reservas</span>
           <div className="my-strip-list">
             {myUpcoming.map((b) => (
               <button key={b.id} className="my-chip" onClick={() => { setDate(b.date); setDetail(b); }}>
@@ -81,6 +81,8 @@ export default function Turnos() {
           </div>
         </div>
       )}
+
+      <NowBoard />
 
       <div className="days" role="tablist" aria-label="Elegí el día">
         {days.map((d) => {
@@ -161,16 +163,15 @@ export default function Turnos() {
                   );
                 }
                 if (past) return <div key={c.id} className="slot past-free" aria-hidden />;
-                const price = slotPrice(c, h, club);
                 return (
                   <button
                     key={c.id}
-                    className={`slot free ${h >= club.peakFrom ? 'peak' : ''}`}
+                    className="slot free"
                     onClick={() => setNewSlot({ courtId: c.id, hour: h })}
-                    aria-label={`Reservar ${c.name} a las ${formatHour(h)}, ${fmtMoney(price)}`}
+                    aria-label={`Reservar ${c.name} a las ${formatHour(h)}`}
                   >
                     <span className="slot-plus">+</span>
-                    <span className="slot-price">{fmtMoney(price)}</span>
+                    <span className="slot-price">Libre</span>
                   </button>
                 );
               })}
@@ -186,7 +187,6 @@ export default function Turnos() {
         <span><i className="lg booked" /> Ocupado</span>
         <span><i className="lg clase" /> Clase</span>
         <span><i className="lg blocked" /> Cerrada</span>
-        <span><i className="lg peak" /> Hora pico (desde {formatHour(club.peakFrom)})</span>
       </div>
 
       {blocking && <BlockModal date={date} onClose={() => setBlocking(false)} />}
@@ -204,5 +204,56 @@ function Row({ hour, children }: { hour: number; children: React.ReactNode }) {
       <div className="grid-hour">{formatHour(hour)}</div>
       {children}
     </>
+  );
+}
+
+/** Cómo están las canchas en este momento. */
+function NowBoard() {
+  const { state, player } = useStore();
+  const today = todayISO();
+  const hour = new Date().getHours();
+  const open = hour >= state.club.openHour && hour < state.club.closeHour;
+  if (!state.courts.length) return null;
+  return (
+    <div className="now-board">
+      <div className="section-bar">
+        <h3>Ahora · {formatHour(hour)}</h3>
+        {!open && <span className="muted small">El club está cerrado en este horario</span>}
+      </div>
+      <div className="now-grid">
+        {state.courts.map((c) => {
+          const b = state.bookings.find((x) => x.courtId === c.id && x.date === today && x.hour === hour);
+          // Próxima reserva del día en esta cancha
+          const next = state.bookings
+            .filter((x) => x.courtId === c.id && x.date === today && x.hour > hour && x.kind !== 'bloqueo')
+            .sort((x, y) => x.hour - y.hour)[0];
+          let freeUntil = state.club.closeHour;
+          for (let h = hour + 1; h < state.club.closeHour; h++) {
+            if (state.bookings.some((x) => x.courtId === c.id && x.date === today && x.hour === h)) {
+              freeUntil = h;
+              break;
+            }
+          }
+          const status = !open ? 'closed' : !b ? 'free' : b.kind === 'bloqueo' ? 'blocked' : 'busy';
+          return (
+            <div key={c.id} className={`now-court ${status}`}>
+              <span className="now-name">{c.name}</span>
+              <strong>
+                {status === 'free' ? 'Libre' : status === 'blocked' ? 'Cerrada' : status === 'closed' ? '—' : b?.kind === 'clase' ? 'Clase' : 'Reservada'}
+              </strong>
+              <span className="small">
+                {status === 'busy' && `${player(b!.playerId)?.name ?? '—'} · hasta ${formatHour(hour + 1)}`}
+                {status === 'blocked' && b!.note}
+                {status === 'free' && (freeUntil < state.club.closeHour ? `Libre hasta las ${formatHour(freeUntil)}` : 'Libre el resto del día')}
+                {status === 'closed' && 'Fuera de horario'}
+              </span>
+              {status !== 'closed' && next && status !== 'free' && (
+                <span className="small muted">Después: {formatHour(next.hour)} {firstName(player(next.playerId)?.name ?? '')}</span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }

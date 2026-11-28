@@ -107,6 +107,31 @@ export interface Notice {
   createdAt: number;
 }
 
+export type TournamentStatus = 'inscripcion' | 'en_curso' | 'terminado';
+
+export interface BracketMatch {
+  id: string;
+  round: number; // 1 = primera ronda
+  slot: number;
+  a?: string; // playerId
+  b?: string;
+  winner?: string;
+  score?: string;
+}
+
+export interface Tournament {
+  id: string;
+  name: string;
+  category: string;
+  startDate: string;
+  entryFee: number;
+  status: TournamentStatus;
+  players: string[];
+  paid: string[];
+  bracket: BracketMatch[];
+  createdAt: number;
+}
+
 export interface State {
   version: 1;
   club: Club;
@@ -118,5 +143,6 @@ export interface State {
   fees: Fee[];
   cash: CashMove[];
   notices: Notice[];
+  tournaments: Tournament[];
   meId: string;
 }

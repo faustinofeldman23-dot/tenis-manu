@@ -11,6 +11,7 @@ const TABLE: Record<Coll, string> = {
   fees: 'fees',
   cash: 'cash',
   notices: 'notices',
+  tournaments: 'tournaments',
 };
 const COLL_OF: Record<string, Coll> = Object.fromEntries(Object.entries(TABLE).map(([k, v]) => [v, k as Coll]));
 
@@ -24,7 +25,7 @@ const NULLABLE: Partial<Record<Coll, string[]>> = {
 /** Columnas del club que la app puede modificar. */
 const CLUB_FIELDS = ['name', 'city', 'openHour', 'closeHour', 'peakFrom', 'whatsapp', 'feeAmount'];
 /** Columnas que existen solo en la base. */
-const HIDDEN = new Set(['club_id', 'created_at', 'created_by', 'id']);
+const HIDDEN = new Set(['club_id', 'created_by', 'id']);
 
 const snake = (k: string) => k.replace(/[A-Z]/g, (m) => '_' + m.toLowerCase());
 const camel = (k: string) => k.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
@@ -83,6 +84,7 @@ export function supabaseBackend(url: string, key: string): Backend {
       sb.from('fees').select('*').eq('club_id', id).gte('period', addDays(todayISO(), -400).slice(0, 7)),
       sb.from('cash').select('*').eq('club_id', id).gte('date', addDays(todayISO(), -400)),
       sb.from('notices').select('*').eq('club_id', id).order('created_at', { ascending: false }).limit(50),
+      sb.from('tournaments').select('*').eq('club_id', id).order('start_date', { ascending: false }).limit(100),
     ]);
     if (id !== clubId || !sink) return;
     const failed = [club, ...rest].find((q) => q.error);
@@ -198,6 +200,10 @@ export function supabaseBackend(url: string, key: string): Backend {
       },
       async setRole(userId, role) {
         const { error } = await sb.from('club_members').update({ role }).eq('club_id', clubId ?? '').eq('user_id', userId);
+        if (error) throw new Error(friendly(error.message));
+      },
+      async joinTournament(tid, leave) {
+        const { error } = await sb.rpc('join_tournament', { p_id: tid, p_leave: leave });
         if (error) throw new Error(friendly(error.message));
       },
       async leave(id) {
