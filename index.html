@@ -131,6 +131,43 @@
   <button id="btn-tour" title="Recorrer lo más importante">▶ Tour</button>
   <button id="btn-rotate" title="Girar el planeta" class="on">⟳ Girar</button>
   <button id="btn-home" title="Volver a la vista general">⌂</button>
+  <button id="btn-compass" title="Brújula">🧭</button>
+</div>
+
+<!-- Apuntá al cielo (realidad aumentada) -->
+<div id="ar" class="ar" hidden>
+  <video id="ar-cam" playsinline muted autoplay></video>
+  <canvas id="ar-cv"></canvas>
+  <div class="ar-top">
+    <button class="ar-b" id="ar-close" aria-label="Cerrar">✕</button>
+    <div class="ar-head" id="ar-head">Apuntá el celu al cielo</div>
+    <button class="ar-b" id="ar-camtoggle" aria-label="Cámara">📷</button>
+  </div>
+  <div class="ar-ret"></div>
+  <div class="ar-info" id="ar-info"></div>
+  <div class="ar-start" id="ar-startbox">
+    <div class="ar-start-t">🔭 Apuntá al cielo</div>
+    <div class="ar-start-s">Levantá el celu hacia el cielo y te decimos qué estrella, constelación o planeta estás mirando. Funciona de día y de noche, y hasta mirando para abajo (lo que está del otro lado de la Tierra).</div>
+    <button class="cp-btn" id="ar-go">Empezar</button>
+  </div>
+</div>
+
+<!-- Brújula -->
+<div id="compass" class="compass" hidden>
+  <div class="cp-card">
+    <button class="detail-close" id="cp-close" aria-label="Cerrar">✕</button>
+    <div class="cp-title">🧭 Brújula</div>
+    <div class="cp-sub" id="cp-sub">Sostené el celu acostado, como una brújula</div>
+    <div class="cp-rose-wrap">
+      <div class="cp-pointer"></div>
+      <svg class="cp-rose" id="cp-rose" viewBox="-110 -110 220 220" aria-hidden="true"></svg>
+    </div>
+    <div class="cp-read"><b id="cp-deg">—</b><span id="cp-dir">Tocá «Activar» para empezar</span></div>
+    <button class="cp-btn" id="cp-start">Activar brújula</button>
+    <div class="cp-ahead" id="cp-ahead"></div>
+    <button class="chip" id="cp-ar" style="margin-top:12px">🔭 Apuntar al cielo y ver qué estrella es</button>
+    <div class="cp-note">Marca el norte magnético, igual que una brújula común. Alejala de imanes, parlantes y cosas de metal. Si marca raro, movés el celu haciendo un «8» en el aire para calibrarla.</div>
+  </div>
 </div>
 
 <footer class="ticker"><div class="ticker-track" id="ticker"></div></footer>

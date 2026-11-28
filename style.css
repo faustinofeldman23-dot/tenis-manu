@@ -230,8 +230,7 @@ a:hover{text-decoration:underline}
   .grab span{width:42px;height:5px;border-radius:3px;background:#ffffff40}
   .tabs{padding:2px 6px 8px}
   .tab{padding:10px 0;font-size:14px}
-  .detail{left:0;right:0;width:auto;bottom:0;border-radius:20px 20px 0 0;max-height:62vh;padding:18px 16px calc(18px + var(--sab));z-index:20}
-  body.has-detail .right{transform:translateY(100%)}
+  .detail{left:8px;right:8px;width:auto;bottom:calc(70px + var(--sab));border-radius:20px;max-height:min(52vh,calc(100% - 200px));padding:18px 16px 18px;z-index:20}
   .controls{bottom:calc(76px + var(--sab));left:auto;right:10px;transform:none;flex-direction:column;gap:8px;transition:bottom .3s,opacity .2s}
   .controls button{width:46px;height:46px;padding:0;font-size:15px;display:grid;place-items:center}
   #btn-tour,#btn-rotate{font-size:0}
@@ -296,3 +295,52 @@ a:hover{text-decoration:underline}
 button.stat{text-align:left;cursor:pointer;transition:.15s;font:inherit;color:inherit}
 button.stat:hover{border-color:#5ce1ff55;background:#5ce1ff0c}
 @media (max-width:900px){ .tab{font-size:12.5px;padding:10px 0} .tabs{gap:2px} }
+
+/* Brújula */
+.compass{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 40%,#0d1a3acc,#03050cf2);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px;animation:rise .3s cubic-bezier(.2,.9,.3,1)}
+.compass[hidden]{display:none}
+.cp-card{position:relative;width:min(420px,100%);max-height:100%;overflow:auto;background:var(--glass2);border:1px solid var(--line);border-radius:24px;padding:20px 18px calc(18px + var(--sab));text-align:center;box-shadow:0 30px 90px #000c}
+.cp-title{font-size:20px;font-weight:700}
+.cp-sub{font-size:13px;color:var(--muted);margin-top:4px;padding:0 30px}
+.cp-rose-wrap{position:relative;width:min(280px,72vw);aspect-ratio:1;margin:18px auto 6px}
+.cp-rose{width:100%;height:100%;transition:transform .12s linear;filter:drop-shadow(0 0 24px #5ce1ff33)}
+.cp-pointer{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:18px solid #ffd27a;z-index:2;filter:drop-shadow(0 0 6px #ffd27a)}
+.cp-read b{display:block;font-family:var(--mono);font-size:42px;line-height:1.1;color:#fff}
+.cp-read span{display:block;font-size:16px;color:var(--cyan);margin-top:2px}
+.cp-btn{margin-top:14px;padding:12px 22px;border-radius:999px;background:linear-gradient(90deg,#5ce1ff,#7c8bff);color:#04101f;font-weight:700;font-size:15px}
+.cp-btn[hidden]{display:none}
+.cp-ahead{margin-top:14px;text-align:left}
+.cp-ahead .sky-it{padding:6px 10px;border-radius:10px;background:#ffffff07;margin-top:6px}
+.cp-ahead-h{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.cp-note{font-size:11.5px;color:var(--dim);margin-top:14px;line-height:1.45}
+.cp-n{fill:#ff4d6d;font-weight:800;font-size:22px;font-family:var(--mono)}
+.cp-c{fill:#e8eefc;font-weight:700;font-size:15px;font-family:var(--mono)}
+.cp-i{fill:#8b97b5;font-size:10px;font-family:var(--mono)}
+
+/* Apuntá al cielo */
+.ar{position:fixed;inset:0;z-index:70;background:radial-gradient(circle at 50% 30%,#0e1a3a,#02040a 70%);overflow:hidden;touch-action:none}
+.ar[hidden]{display:none}
+#ar-cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
+#ar-cam[hidden]{display:none}
+#ar-cv{position:absolute;inset:0;width:100%;height:100%}
+.ar-top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:calc(12px + var(--sat)) 12px 12px;background:linear-gradient(#000a,#0000)}
+.ar-b{width:44px;height:44px;border-radius:50%;background:#0009;border:1px solid #ffffff33;font-size:17px;flex:none;backdrop-filter:blur(8px)}
+.ar-b.off{opacity:.45}
+.ar-head{flex:1;text-align:center;font-size:14px;font-family:var(--mono);color:#e8eefc;text-shadow:0 1px 4px #000}
+.ar-ret{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:2px solid #ffffffaa;box-shadow:0 0 0 1px #0006,0 0 22px #5ce1ff55;pointer-events:none}
+.ar-ret::after{content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff}
+.ar-info{position:absolute;left:10px;right:10px;bottom:calc(14px + var(--sab));padding:14px 16px;border-radius:18px;background:#070c1ee6;border:1px solid #5ce1ff44;backdrop-filter:blur(10px);min-height:64px}
+.ar-info:empty{display:none}
+.ar-k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);font-weight:700}
+.ar-n{font-size:24px;font-weight:700;margin-top:2px}
+.ar-s{font-size:13.5px;color:#c9d3ea;margin-top:3px;line-height:1.45}
+.ar-c{font-size:12.5px;color:#b48cff;margin-top:6px}
+.ar-start{position:absolute;left:14px;right:14px;top:50%;transform:translateY(-50%);text-align:center;padding:22px 18px;border-radius:22px;background:#070c1ef0;border:1px solid var(--line)}
+.ar-start[hidden]{display:none}
+.ar-start-t{font-size:22px;font-weight:700}
+.ar-start-s{font-size:14px;color:#c9d3ea;margin-top:8px;line-height:1.5}
+.sky-ar-btn{display:flex;align-items:center;gap:12px;width:100%;margin:2px 0 10px;padding:14px;border-radius:16px;text-align:left;background:linear-gradient(120deg,#123a6a,#4a1f6e);border:1px solid #5ce1ff55;box-shadow:0 8px 30px #5ce1ff22}
+.sky-ar-btn>span:first-child{font-size:30px}
+.sky-ar-btn b{display:block;font-size:16px}
+.sky-ar-btn small{display:block;font-size:12.5px;color:#d5def5;margin-top:2px}
+.sk-con{font-size:9px;fill:#b48cff;opacity:.8;font-family:var(--font);letter-spacing:.06em;text-anchor:middle}
