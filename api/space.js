@@ -45,11 +45,16 @@ export default async function handler(req, res) {
     l.mission = l.mission.replace(/Unknown Payload/i, 'Carga desconocida'); l.name = l.name.replace(/Unknown Payload/i, 'Carga desconocida');
     if (/^Details TBD\.?$/i.test(l.desc)) l.desc = 'Todavía no se conocen los detalles.';
   }
-  for (const l of launches) for (const k of ['name', 'rocket', 'mission']) l[k] = l[k].replace(/Long March/g, 'Larga Marcha');
+  for (const l of launches) {
+    for (const k of ['name', 'rocket', 'mission']) l[k] = l[k].replace(/Long March/g, 'Larga Marcha');
+    l.pad = l.pad.replace(/^Space Launch Complex/i, 'Complejo de Lanzamiento Espacial').replace(/^Launch Complex/i, 'Complejo de Lanzamiento').replace(/^Launch Area/i, 'Área de lanzamiento').replace(/^Launch Pad/i, 'Plataforma').replace(/^Unknown Pad$/i, 'Plataforma a confirmar').replace(/^Commercial LC-/i, 'Complejo comercial ').replace(/\(launch location (\d+)\)/i, '(punto de lanzamiento $1)').replace(/^South China Sea/i, 'Mar de China Meridional').replace(/^Yellow Sea/i, 'Mar Amarillo');
+  }
   const [descs, places, orbits, provs] = await Promise.all([tr(launches.map(l => l.desc)), tr(launches.map(l => l.place)), tr(launches.map(l => l.orbit)), tr(launches.map(l => /^(SpaceX|Rocket Lab|Arianespace|Blue Origin|ExPace|CAS Space|Galactic Energy|LandSpace|ISRO|JAXA|Roscosmos|NASA|United Launch Alliance.*)$/.test(l.provider) ? '' : l.provider))]);
   launches.forEach((l, i) => { l.desc = descs[i]; l.place = places[i]; l.orbit = orbits[i]; if (provs[i]) l.provider = provs[i]; });
-  const nats = await tr(people.map(p => p.nat.split(', ').map(n => NATS[n] || n).join(', ')));
-  people.forEach((p, i) => { p.nat = nats[i]; });
+  // Países conocidos con diccionario; el resto con el traductor
+  const raw = people.map(p => p.nat.split(', ')), unk = [...new Set(raw.flat().filter(n => n && !NATS[n]))], tu = await tr(unk);
+  const M = Object.fromEntries(unk.map((n, i) => [n, (tu[i] || n).replace(/^\p{Ll}/u, c => c.toUpperCase())]));
+  people.forEach((p, i) => { p.nat = raw[i].map(n => NATS[n] || M[n] || n).join(', '); });
   const ok = launches.length || people.length || asteroids.length, partial = !launches.length || !people.length || !asteroids.length;
   res.setHeader('Cache-Control', !ok ? 'no-store' : partial ? 'public, max-age=120, s-maxage=600, stale-while-revalidate=3600' : 'public, max-age=600, s-maxage=3600, stale-while-revalidate=21600, stale-if-error=86400');
   const out = { time: Date.now(), launches, people, asteroids };
