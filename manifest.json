@@ -1,13 +1,17 @@
 {
   "name": "Planeta en vivo",
   "short_name": "Planeta",
-  "description": "Todo lo que pasa en la Tierra, ahora mismo, en un globo 3D.",
+  "description": "Todo lo que pasa en la Tierra y en el cielo, ahora mismo, en un globo 3D.",
   "start_url": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#03050c",
   "theme_color": "#03050c",
   "lang": "es",
   "icons": [
-    { "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>", "sizes": "any", "type": "image/svg+xml" }
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ]
 }

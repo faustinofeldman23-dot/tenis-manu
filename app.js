@@ -40,6 +40,7 @@ const L = {
 // Recordar qué capas dejó prendidas cada uno
 const saved = store.get('capas', null);
 if (saved) for (const k in saved) if (L[k]) L[k].on = !!saved[k];
+const LAYER_DESC = {"vuelos": "Cada puntito es un avión volando ahora. Naranja: despegando o aterrizando · amarillo: subiendo · blanco: en lo alto. Tocá uno para ver el vuelo.", "barcos": "Barcos con transmisor (AIS) en el mar Báltico, al norte de Europa. Es la única zona con datos abiertos y gratis.", "sismos": "Columnas donde tembló en la última semana. Más alta y violeta = más fuerte. Los anillos son los sismos de las últimas horas.", "eventos": "Puntos naranjas = incendios. 🌀 tormentas y huracanes (la línea es su recorrido), 🌋 volcanes activos. Datos de la NASA.", "cohetes": "Bases desde donde va a despegar un cohete, con la cuenta regresiva. Tocá el cohete para ver la misión y la transmisión.", "auroras": "Anillo verde en los polos: donde hay chances de ver auroras ahora. Más brillante = más chances.", "viento": "Las líneas que fluyen muestran hacia dónde sopla el viento. Celeste: suave · blanco: fuerte · amarillo/naranja: muy fuerte.", "noticias": "Puntos violetas en los países que aparecen en las noticias de las últimas horas.", "iss": "La Estación Espacial, donde viven astronautas. Da una vuelta a la Tierra cada 93 minutos. La línea punteada es su órbita.", "sats": "Satélites funcionando ahora (Starlink, GPS, del clima…). Se mueven en tiempo real.", "ciudades": "Las grandes ciudades con su hora, clima y calidad del aire. Tocá una para ver todo.", "dia": "La sombra muestra dónde es de noche ahora. Las luces son las ciudades vistas desde el espacio. ☀️ marca dónde el Sol está justo arriba."};
 const saveLayers = () => store.set('capas', Object.fromEntries(Object.entries(L).map(([k, l]) => [k, l.on])));
 
 const EV = { wildfires: ['🔥', 'Incendio'], severeStorms: ['🌀', 'Tormenta'], volcanoes: ['🌋', 'Volcán'], seaLakeIce: ['🧊', 'Hielo marino'], floods: ['🌊', 'Inundación'], drought: ['🏜️', 'Sequía'], dustHaze: ['🌫️', 'Polvo y humo'], earthquakes: ['〰️', 'Sismo'], landslides: ['⛰️', 'Deslizamiento'], manmade: ['🏭', 'Origen humano'], snow: ['❄️', 'Nevada'], tempExtremes: ['🌡️', 'Temperatura extrema'], waterColor: ['💧', 'Color del agua'] };
@@ -406,7 +407,7 @@ async function loadPlanes() {
     S.emerg = S.planes.filter(p => planeData(p).emerg);
     if (selHex) { selPlane = S.planes.find(p => planesRaw[p.i][8] === selHex) || null; if (!selPlane && detailItem?.kind === 'plane') closeDetail(); else if (selPlane && detailItem?.kind === 'plane') detailItem = selPlane; }
     movePlanes(); renderParticles(true); renderRings(); afterData();
-    if (!planeTipShown && L.vuelos.on) { planeTipShown = true; store.set('tipAvion', true); setTimeout(() => toast('✈️ Tip: tocá cualquier avión para ver qué vuelo es, de dónde viene y a dónde va'), 2500); }
+    if (!planeTipShown && L.vuelos.on) { planeTipShown = true; store.set('tipAvion', true); setTimeout(() => $('#guide').hidden && toast('✈️ Tip: tocá cualquier avión para ver qué vuelo es, de dónde viene y a dónde va'), 2500); }
   } catch (e) { console.warn('aviones', e); }
 }
 function movePlanes() {
@@ -503,11 +504,11 @@ function launchHTML(l) {
 function spaceHTML() {
   let h = '';
   const ls = (S.launches || []).slice(0, 5);
-  if (ls.length) h += `<div class="section-title">🚀 Próximos lanzamientos de cohetes</div>` + ls.map(l => `<button class="item" data-id="${esc(l.id)}"><span class="ic" style="background:#ff8fd11c">🚀</span><span class="tx"><span class="t1">${esc(l.mission || l.name)}</span><span class="t2"><span>${esc(l.rocket)} · ${l.cc ? flag(l.cc) : ''} ${esc(l.place.split(',')[0] || l.pad)}</span><b class="mono" style="color:#ff8fd1" data-cd="${esc(l.net)}">${cdText(l.net)}</b></span></span></button>`).join('');
+  if (ls.length) h += `<div class="section-title">🚀 Próximos lanzamientos de cohetes</div><div class="explain">Cohetes que van a despegar pronto, con la <b>cuenta regresiva</b> («T–» es el tiempo que falta). Llevan satélites, carga o astronautas al espacio. Tocá uno para ver la misión; también están marcados con 🚀 en el globo.</div>` + ls.map(l => `<button class="item" data-id="${esc(l.id)}"><span class="ic" style="background:#ff8fd11c">🚀</span><span class="tx"><span class="t1">${esc(l.mission || l.name)}</span><span class="t2"><span>${esc(l.rocket)} · ${l.cc ? flag(l.cc) : ''} ${esc(l.place.split(',')[0] || l.pad)}</span><b class="mono" style="color:#ff8fd1" data-cd="${esc(l.net)}">${cdText(l.net)}</b></span></span></button>`).join('');
   const pp = S.people || [];
-  if (pp.length) h += `<div class="section-title">👨‍🚀 Ahora hay ${pp.length} personas en el espacio</div><div class="astros">${pp.map(a => `<div class="astro">${a.img ? `<img src="${esc(a.img)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'👨‍🚀'}))">` : '<span>👨‍🚀</span>'}<b>${esc(a.name)}</b><small>${esc([a.agency, a.nat].filter(Boolean).join(' · '))}</small></div>`).join('')}</div>`;
+  if (pp.length) h += `<div class="section-title">👨‍🚀 Ahora hay ${pp.length} personas en el espacio</div><div class="explain">Astronautas que en este momento están fuera de la Tierra, en la Estación Espacial Internacional o en la estación china Tiangong, dando una vuelta al planeta cada hora y media.</div><div class="astros">${pp.map(a => `<div class="astro">${a.img ? `<img src="${esc(a.img)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'👨‍🚀'}))">` : '<span>👨‍🚀</span>'}<b>${esc(a.name)}</b><small>${esc([a.agency, a.nat].filter(Boolean).join(' · '))}</small></div>`).join('')}</div>`;
   const as = (S.asteroids || []).slice(0, 6);
-  if (as.length) h += `<div class="section-title">☄️ Asteroides que pasan cerca de la Tierra</div>` + as.map(a => { const dt = new Date(a.date.replace(/-(\w{3})-/, (m, mo) => '-' + ({ Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12' }[mo]) + '-').replace(' ', 'T') + 'Z');
+  if (as.length) h += `<div class="section-title">☄️ Asteroides que pasan cerca de la Tierra</div><div class="explain">Rocas del espacio que van a pasar cerca en los próximos dos meses, según la NASA. Una <b>distancia lunar</b> es lo que hay de acá a la Luna (384.400 km). Todos pasan de largo: el más cercano pasa a ${String(as[0].lunar).replace('.', ',')} veces esa distancia. La barrita muestra qué tan cerca pasa.</div>` + as.map(a => { const dt = new Date(a.date.replace(/-(\w{3})-/, (m, mo) => '-' + ({ Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12' }[mo]) + '-').replace(' ', 'T') + 'Z');
     return `<div class="item"><span class="ic" style="background:#ffb3471a">☄️</span><span class="tx"><span class="t1">${esc(a.name)}${a.size ? ` · ~${a.size >= 1000 ? (a.size / 1000).toFixed(1).replace('.', ',') + ' km' : fmt(a.size) + ' m'}` : ''}</span><span class="t2"><span>${isNaN(dt) ? esc(a.date) : dt.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}</span><span>a ${String(a.lunar).replace('.', ',')} veces la distancia a la Luna</span><span>${fmt(a.kms * 3600)} km/h</span></span><span class="ast-bar"><i style="width:${Math.max(3, Math.min(100, 100 - a.lunar * 4))}%"></i></span></span></div>`; }).join('');
   return h;
 }
@@ -610,6 +611,7 @@ function showDetail(d, quiet) {
     h = `<div class="d-kicker" style="color:${magColor(d.mag)}">Sismo · ${d.mag >= 6 ? 'fuerte' : d.mag >= 4.5 ? 'moderado' : 'leve'}</div>
       <div class="d-title">${esc(dirES(d.place))}</div><div class="d-sub">${new Date(d.time).toLocaleString('es-AR')} · ${ago(d.time)}</div>
       <div class="d-grid"><div><small>Magnitud</small><b style="color:${magColor(d.mag)}">${d.mag.toFixed(1)}</b></div><div><small>Profundidad</small><b>${Math.round(d.depth)} km</b></div>${felt}</div>
+      <div class="explain">💡 <b>¿Qué tan fuerte es?</b> ${magTxt(d.mag)} Fue a ${Math.round(d.depth)} km bajo tierra: ${d.depth < 70 ? 'es poco profundo, por eso se siente más' : d.depth < 300 ? 'profundidad intermedia' : 'muy profundo, por eso se siente menos en la superficie'}. Cada punto de magnitud libera unas 32 veces más energía.</div>
       ${d.tsunami ? '<div class="d-text" style="color:#ff8a8a">⚠️ El USGS marcó este sismo con posible alerta de tsunami. Revisá las fuentes oficiales locales.</div>' : ''}
       ${nearCity(d)}<a class="d-link" href="${esc(d.url)}" target="_blank" rel="noopener">Ver en USGS ↗</a>`;
   } else if (d.kind === 'event') {
@@ -617,6 +619,7 @@ function showDetail(d, quiet) {
       <div class="d-title">${esc(d.title)}</div><div class="d-sub">Activo desde ${new Date(d.start).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })} · último dato ${ago(d.time)}</div>
       <div class="d-grid"><div><small>Latitud</small><b>${d.lat.toFixed(2)}°</b></div><div><small>Longitud</small><b>${d.lng.toFixed(2)}°</b></div><div><small>${d.mag ? esc(d.magUnit) : 'Fuente'}</small><b>${d.mag ? fmt(d.mag) : esc(d.source || '—')}</b></div></div>
       ${d.track ? `<div class="d-text">La línea naranja en el globo muestra el recorrido de la tormenta (${d.track.length} posiciones).</div>` : ''}
+      <div class="explain">💡 ${({ wildfires: 'Un incendio forestal activo detectado por satélites y agencias. «Quema controlada» es un fuego hecho a propósito para limpiar el terreno y evitar incendios peores.', severeStorms: 'Una tormenta tropical, huracán o tifón: un remolino gigante de viento y lluvia que se forma sobre el mar caliente.', volcanoes: 'Un volcán con actividad reciente: erupciones, ceniza o temblores.', seaLakeIce: 'Un iceberg gigante que se separó de la Antártida o de Groenlandia y que siguen los satélites.', floods: 'Inundaciones grandes por lluvias o desbordes de ríos.' })[d.cat] || 'Un evento natural seguido por la NASA en tiempo real.'}</div>
       ${nearCity(d)}${d.url ? `<a class="d-link" href="${esc(d.url)}" target="_blank" rel="noopener">Ver la fuente ↗</a>` : ''}`;
   } else if (d.kind === 'news') {
     h = `<div class="d-kicker" style="color:var(--news)">📰 Noticia${d.country ? ' · ' + flag(d.country.cc) + ' ' + esc(d.country.name) : ''}</div>
@@ -703,6 +706,7 @@ function planeHTML(p) {
     <a class="d-link" href="https://adsb.lol/?icao=${esc(d.hex)}" target="_blank" rel="noopener">Seguirlo en el radar ↗</a>${d.cs ? ` · <a class="d-link" href="https://www.flightradar24.com/${esc(d.cs)}" target="_blank" rel="noopener">Flightradar24 ↗</a>` : ''}`;
 }
 
+const magTxt = m => m < 3 ? 'Muy leve: casi nadie lo siente.' : m < 4 ? 'Leve: se siente adentro de las casas pero no hace daño.' : m < 5 ? 'Moderado: lo siente todo el mundo cerca; se mueven objetos.' : m < 6 ? 'Fuerte: puede romper vidrios y paredes cerca del epicentro.' : m < 7 ? 'Muy fuerte: puede causar daños serios en una zona grande.' : 'Gran terremoto: puede causar destrucción y tsunamis.';
 function nearCity(d) {
   const c = S.cities.map(c => [c, km(d.lat, d.lng, c.lat, c.lng)]).sort((a, b) => a[1] - b[1])[0];
   return c && c[1] < 1500 ? `<div class="d-text">📍 A ${fmt(c[1])} km de <a href="#" data-id="${esc(c[0].id)}">${esc(c[0].name)}</a> ${flag(c[0].cc)}</div>` : '';
@@ -780,7 +784,7 @@ function renderStats() {
   const reg = planeRegions();
   const wr = S.windRec;
   $('#stats').innerHTML = `${spaceHTML()}
-    ${wr ? `<div class="section-title">🌍 Récords del planeta ahora</div><div class="stat-grid">
+    ${wr ? `<div class="section-title">🌍 Récords del planeta ahora</div><div class="explain" style="margin:0 4px 8px">Medidos en una grilla de puntos que cubre todo el mundo, incluidos océanos y desiertos donde no hay ciudades. Las auroras dicen qué chance hay de verlas cerca de cada polo.</div><div class="stat-grid">
       <div class="stat"><div class="k">🌬️ Viento más fuerte</div><div class="v">${wr.mx.v} km/h</div><div class="s">${esc(placeName(wr.mx.lat, wr.mx.lng))}</div></div>
       <div class="stat"><div class="k">🔥 Lo más caliente</div><div class="v">${wr.hot.v}°</div><div class="s">${esc(placeName(wr.hot.lat, wr.hot.lng))}</div></div>
       <div class="stat"><div class="k">🥶 Lo más frío</div><div class="v">${wr.cold.v}°</div><div class="s">${esc(placeName(wr.cold.lat, wr.cold.lng))}</div></div>
@@ -879,7 +883,7 @@ const UPD_KEY = { cohetes: 'cohetes', auroras: 'auroras', viento: 'viento', vuel
 function renderLayerUI() {
   const counts = { cohetes: (S.launches || []).length, sismos: S.quakes.length, eventos: S.events.length, noticias: S.news.filter(n => n.country).length, vuelos: planesRaw.length, iss: S.iss ? 1 : 0, sats: SATS.rec.length, barcos: SHIPS.length, ciudades: S.cities.length };
   $('#layers').innerHTML = Object.entries(L).map(([k, l]) => `<button class="layer ${l.on ? 'on' : ''}" data-l="${k}" style="color:${l.color}"><span class="sw"></span><span style="color:var(--text)">${l.name}</span><span class="cnt">${counts[k] != null ? fmt(counts[k]) : ''}</span><span class="tg"></span></button>`).join('');
-  $('#quick').innerHTML = Object.entries(L).filter(([k]) => k !== 'dia').map(([k, l]) => `<button class="qchip ${l.on ? 'on' : ''}" data-l="${k}" style="--c:${l.color}">${l.icon} ${l.short}${counts[k] ? ` <b>${counts[k] > 999 ? (counts[k] / 1000).toFixed(1).replace('.0', '') + 'k' : counts[k]}</b>` : ''}</button>`).join('') + `<button class="qchip sky" data-sky="1">⭐ Cielo</button><button class="qchip sky" data-ar="1">🔭 Apuntar</button><button class="qchip more" data-more="1">⋯ Más</button>`;
+  $('#quick').innerHTML = Object.entries(L).filter(([k]) => k !== 'dia').map(([k, l]) => `<button class="qchip ${l.on ? 'on' : ''}" data-l="${k}" style="--c:${l.color}">${l.icon} ${l.short}${counts[k] ? ` <b>${counts[k] > 999 ? (counts[k] / 1000).toFixed(1).replace('.0', '') + 'k' : counts[k]}</b>` : ''}</button>`).join('') + `<button class="qchip sky" data-sky="1">⭐ Cielo</button><button class="qchip sky" data-ar="1">🔭 Apuntar</button><button class="qchip sky" data-met="1">☄️ Fugaces</button><button class="qchip more" data-more="1">⋯ Más</button>`;
   if (!$('#sheet').hidden) renderSheet();
 }
 function renderSheet() {
@@ -887,7 +891,7 @@ function renderSheet() {
     const i = layerInfo(k), u = UPD_KEY[k] ? upd(UPD_KEY[k]) : '';
     return `<div class="ly ${l.on ? 'on' : ''}" data-l="${k}" style="--c:${l.color}" role="button" aria-pressed="${l.on}">
       <span class="ly-ic">${l.icon}</span>
-      <span class="ly-tx"><span class="ly-name">${l.name}${i.n ? ` <b>${fmt(i.n)}${i.label ? ' ' + i.label : ''}</b>` : ''}</span><span class="ly-where">${esc(i.where)}</span>${u ? `<span class="ly-upd">${u}</span>` : ''}</span>
+      <span class="ly-tx"><span class="ly-name">${l.name}${i.n ? ` <b>${fmt(i.n)}${i.label ? ' ' + i.label : ''}</b>` : ''}</span><span class="ly-desc">${esc(LAYER_DESC[k] || '')}</span><span class="ly-where">${esc(i.where)}</span>${u ? `<span class="ly-upd">${u}</span>` : ''}</span>
       <span class="ly-btns"><span class="tg"></span>${i.go ? `<button class="ly-go" data-go="${k}">${i.go} ›</button>` : ''}<button class="ly-solo" data-solo="${k}">solo esto</button></span>
     </div>`;
   }).join('');
@@ -900,7 +904,7 @@ function openSheet(open = true) {
   if (open) { if (SMALL()) setPanel(false); renderSheet(); }
 }
 $('#layers').onclick = e => { const b = e.target.closest('[data-l]'); if (b) toggleLayer(b.dataset.l); };
-$('#quick').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.more) return openSheet(); if (b.dataset.sky) return openTab('cielo'); if (b.dataset.ar) return openAR(); toggleLayer(b.dataset.l); };
+$('#quick').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.more) return openSheet(); if (b.dataset.sky) return openTab('cielo'); if (b.dataset.ar) return openAR(); if (b.dataset.met) return openMeteors(); toggleLayer(b.dataset.l); };
 $('#btn-dots').onclick = () => openSheet($('#sheet').hidden);
 $('#btn-open-sheet').onclick = () => openSheet();
 $('#sheet-sky').onclick = () => { openSheet(false); openTab('cielo'); };
@@ -919,7 +923,7 @@ document.querySelector('.sheet-actions').onclick = e => {
   saveLayers(); renderAll();
   if (a === 'lite') toast('Modo liviano: menos cosas en pantalla, el globo va más fluido');
 };
-addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#ar').hidden) closeAR(); else if (!$('#compass').hidden) closeCompass(); else if (!$('#sheet').hidden) openSheet(false); else if (detailItem) closeDetail(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#guide').hidden) closeGuide(); else if (!$('#ar').hidden) closeAR(); else if (!$('#compass').hidden) closeCompass(); else if (!$('#sheet').hidden) openSheet(false); else if (detailItem) closeDetail(); } });
 
 // Aviso cortito
 let toastT;
@@ -1092,6 +1096,7 @@ function skyCompute(A, opt = {}) {
     if (b === 'Moon') { const ph = A.MoonPhase(now); x.phase = ph; x.frac = il.phase_fraction; x.note = `${moonName(ph)} · ${Math.round(il.phase_fraction * 100)}% iluminada`; moon = x; }
     objs.push(x);
   }
+  if (S.meteors) for (const m of S.meteors) if (m.active || (m.days >= 0 && m.days <= 5)) { const lst0 = ((A.SiderealTime(now) + o.lng / 15) % 24 + 24) % 24, [az, alt] = hzFast(lst0, o.lat * Math.PI / 180, m.ra, m.dec); objs.push({ kind: 'shower', name: m.name, icon: '☄️', mag: 1, az, alt, note: `de acá salen las estrellas fugaces (${m.active ? 'lluvia activa ahora' : 'empieza en ' + m.days + ' días'})` }); }
   objs.push({ kind: 'sun', name: 'Sol', icon: '☀️', mag: -26.7, az: sun.az, alt: sun.alt, note: '¡nunca lo mires directo!' });
   // Catálogo completo de estrellas y constelaciones
   let cat = null;
@@ -1148,6 +1153,7 @@ function skySVG(c) {
   for (const [a, b] of (c.cat ? [] : LINES)) if (byName[a] && byName[b]) { const [x1, y1] = P(byName[a].az, byName[a].alt), [x2, y2] = P(byName[b].az, byName[b].alt); g += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#9fc4ff" stroke-opacity="${day ? .2 : .45}" stroke-width="1"/>`; }
   for (const o of vis) {
     const [x, y] = P(o.az, o.alt);
+    if (o.kind === 'shower') { g += `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})">${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<line x1="0" y1="0" x2="${(Math.sin(a * Math.PI / 180) * 11).toFixed(1)}" y2="${(-Math.cos(a * Math.PI / 180) * 11).toFixed(1)}" stroke="#ff8fd1" stroke-width="1.4"/>`).join('')}<circle r="2.5" fill="#fff"/></g><text x="${(x + 12).toFixed(1)}" y="${(y + 4).toFixed(1)}" class="sk-lb sk-big" fill="#ff8fd1">${esc(o.name)}</text>`; continue; }
     if (o.kind === 'sun') { g += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="#ffd34d" style="filter:drop-shadow(0 0 8px #ffb000)"/>`; continue; }
     if (o.kind === 'star' && c.cat) continue;
     if (o.kind === 'star') { const r = Math.max(1, 3.4 - o.mag * 0.9); g += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="#fff" opacity="${day ? .25 : .95}"><title>${o.name}</title></circle>`; if (o.mag < 0.6) g += `<text x="${(x + 5).toFixed(1)}" y="${(y - 4).toFixed(1)}" class="sk-lb">${o.name}</text>`; }
@@ -1172,16 +1178,20 @@ async function renderSky() {
     sel.onchange = () => { if (sel.value === 'me') return locateMe(); const c = S.cities.find(x => x.id === sel.value); if (c) { S.sky = { name: c.name, lat: c.lat, lng: c.lng, tz: c.tz }; store.set('cielo', S.sky); renderSky(); } };
     $('#sky-me').onclick = locateMe;
     $('#sky-compass').onclick = openCompass;
-    el.addEventListener('click', e => { if (e.target.closest('#sky-ar')) openAR(); });
+    el.addEventListener('click', e => {
+      if (e.target.closest('#sky-ar')) return openAR();
+      if (e.target.closest('[data-met-ar]')) { toast('☄️ Buscá el símbolo rosa: de ahí salen las estrellas fugaces'); return openAR(); }
+      const m = e.target.closest('.met-h'); if (m) m.parentElement.classList.toggle('open');
+    });
   }
   if (skyBusy) return; skyBusy = true;
   try {
-    const [A] = await Promise.all([loadAstro(), loadSkyData()]), c = skyCompute(A), tz = S.sky.tz || Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const [A] = await Promise.all([loadAstro(), loadSkyData()]); S.meteors = getMeteors(A); const c = skyCompute(A), tz = S.sky.tz || Intl.DateTimeFormat().resolvedOptions().timeZone;
     const vis = c.objs.filter(o => o.alt > 3), night = c.sun.alt < -12, dusk = !night && c.sun.alt < -0.5;
     const status = night ? `🌌 Es de noche en ${esc(S.sky.name)}: buen momento para mirar` : dusk ? `🌆 Está oscureciendo en ${esc(S.sky.name)}: ya aparecen las más brillantes` : `☀️ Es de día en ${esc(S.sky.name)}. Las estrellas se empiezan a ver ${c.sunset ? 'a las ' + hhmm(new Date(+c.sunset + 40 * 60e3), tz) : 'cuando baje el Sol'}`;
     // Hacia dónde mirar: lo más interesante de cada punto cardinal
     const groups = { Norte: [], Este: [], Sur: [], Oeste: [] };
-    const nice = [...vis.filter(o => o.kind === 'moon' || (o.kind === 'planet' && o.mag < 6.5)), ...vis.filter(o => o.kind === 'star' && o.mag < 1.3), ...vis.filter(o => o.kind === 'fuzzy')];
+    const nice = [...vis.filter(o => o.kind === 'shower'), ...vis.filter(o => o.kind === 'moon' || (o.kind === 'planet' && o.mag < 6.5)), ...vis.filter(o => o.kind === 'star' && o.mag < 1.3), ...vis.filter(o => o.kind === 'fuzzy')];
     if (c.cat) for (const k of c.cat.cons.filter(k => k.rank === 1 && k.alt > 20).sort((a, b) => b.alt - a.alt).slice(0, 10)) groups[quad(k.az)].push(`🔷 <b>${esc(k.name)}</b> <small>constelación · ${altTxt(k.alt)}</small>`);
     for (const o of nice) groups[quad(o.az)].push(`${o.icon || '⭐'} <b>${esc(o.name)}</b> <small>${altTxt(o.alt)}${o.note ? ' · ' + esc(o.note) : ''}</small>`);
     const crux = vis.find(o => o.name === 'Acrux'); if (crux) groups[quad(crux.az)].unshift(`✝️ <b>Cruz del Sur</b> <small>${altTxt(crux.alt)} · su eje largo apunta al sur</small>`);
@@ -1204,7 +1214,9 @@ async function renderSky() {
         <div class="sky-card-b"><b>${dayTxt(p.start, tz)} a las ${hhmm(p.start, tz)}</b> · aparece por el <b>${dirOf(p.azStart)}</b>, sube hasta ${Math.round(p.max)}° ${p.azMax != null ? '(hacia el ' + dirOf(p.azMax) + ')' : ''} y se va por el <b>${dirOf(p.azEnd)}</b> a las ${hhmm(p.end, tz)}.</div>
         <div class="sky-card-f">${p.visible ? '✅ Se va a poder ver a simple vista si está despejado: parece una estrella que se mueve rápido, sin titilar.' : p.dark ? '🌑 Va a pasar en la sombra de la Tierra: no se va a ver.' : '☀️ Pasa de día: no se va a poder ver.'}</div></div>` : ''}
       <div class="section-title" style="padding-left:2px">Hacia dónde mirar ahora</div>
+      <div class="explain">Imaginate parado mirando al cielo: te decimos qué hay para cada lado. «Alto en el cielo» es casi arriba de tu cabeza; «cerca del horizonte» es bajito, donde se juntan el cielo y la tierra.</div>
       <div class="sky-dirs">${['Norte', 'Este', 'Sur', 'Oeste'].map(q => `<div class="sky-dir"><div class="sky-dir-h">${{ Norte: '⬆', Este: '➡', Sur: '⬇', Oeste: '⬅' }[q]} Al ${q.toLowerCase()}</div>${groups[q].length ? groups[q].slice(0, 6).map(x => `<div class="sky-it">${x}</div>`).join('') : '<div class="sky-it"><small>Nada muy brillante para ese lado ahora</small></div>'}</div>`).join('')}</div>
+      ${meteorHTML(A)}
       <div class="d-text" style="font-size:12px;color:var(--muted)">${night ? '' : 'De día no se ven, pero ahí están. '}Calculado en tu celular con efemérides astronómicas y las órbitas actualizadas de los satélites (CelesTrak). Se actualiza solo cada 30 segundos.</div>`;
   } catch (e) { console.warn('cielo', e); $('#sky-body').innerHTML = '<div class="empty">No se pudo calcular el cielo. Probá de nuevo en un rato.</div>'; }
   skyBusy = false;
@@ -1221,6 +1233,7 @@ function locateMe() {
     renderSky();
   }, () => { toast('No pudimos usar tu ubicación: elegí tu ciudad en la lista'); const sel = $('#sky-city'); const cur = S.cities.find(c => c.name === S.sky.name); if (sel && cur) sel.value = cur.id; }, { timeout: 12000, maximumAge: 600000 });
 }
+async function openMeteors() { openTab('cielo'); await renderSky(); setTimeout(() => { const el = $('#meteoros'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150); }
 const skyOpen = () => $('#pane-cielo')?.classList.contains('active');
 
 // ---------- Actualización automática ----------
@@ -1259,6 +1272,88 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('online', () => { for (const j of JOBS) j.last = 0; runJobs(); });
 
+// ---------- Lluvias de estrellas (estrellas fugaces) ----------
+// Datos de la Organización Internacional de Meteoros (IMO). El pico se calcula cada año con la
+// posición del Sol (longitud solar), así las fechas siempre son correctas.
+// [código, nombre, longitud solar del pico, días antes, días después, radiante AR (°), Dec (°), velocidad km/s, THZ, constelación, origen]
+const METEORS = [
+  ['QUA', 'Cuadrántidas', 283.15, 6, 9, 230, 49, 41, 80, 'Boyero', 'el asteroide 2003 EH1'],
+  ['ACE', 'Alfa Centáuridas', 319.2, 8, 12, 210, -59, 56, 6, 'Centauro', 'un cometa desconocido'],
+  ['GNO', 'Gamma Nórmidas', 354, 17, 14, 239, -50, 56, 6, 'Escuadra', 'un cometa desconocido'],
+  ['LYR', 'Líridas', 32.32, 8, 8, 271, 34, 49, 18, 'Lira', 'el cometa Thatcher (pasa cada 415 años)'],
+  ['ETA', 'Eta Acuáridas', 45.5, 16, 23, 338, -1, 66, 50, 'Acuario', 'el cometa Halley'],
+  ['SDA', 'Delta Acuáridas del Sur', 127, 18, 24, 340, -16, 41, 25, 'Acuario', 'el cometa 96P/Machholz'],
+  ['CAP', 'Alfa Capricórnidas', 127, 27, 16, 307, -10, 23, 5, 'Capricornio', 'el cometa 169P/NEAT (dejan bólidos lentos y brillantes)'],
+  ['PER', 'Perseidas', 140.0, 26, 12, 48, 58, 59, 100, 'Perseo', 'el cometa Swift-Tuttle'],
+  ['DRA', 'Dracónidas', 195.4, 2, 2, 262, 54, 20, 10, 'Dragón', 'el cometa Giacobini-Zinner'],
+  ['STA', 'Táuridas del Sur', 197, 30, 41, 32, 9, 27, 5, 'Ballena', 'el cometa Encke'],
+  ['ORI', 'Oriónidas', 208, 19, 17, 95, 16, 66, 20, 'Orión', 'el cometa Halley'],
+  ['NTA', 'Táuridas del Norte', 230, 23, 28, 58, 22, 29, 5, 'Tauro', 'el cometa Encke'],
+  ['LEO', 'Leónidas', 235.27, 11, 13, 152, 22, 71, 15, 'Leo', 'el cometa Tempel-Tuttle'],
+  ['PHO', 'Fenícidas', 250, 4, 7, 18, -53, 18, 3, 'Fénix', 'el cometa Blanpain'],
+  ['GEM', 'Gemínidas', 262.2, 10, 6, 112, 33, 35, 150, 'Géminis', 'el asteroide Faetón'],
+  ['URS', 'Úrsidas', 270.7, 5, 4, 217, 76, 33, 10, 'Osa Menor', 'el cometa Tuttle'],
+].map(([code, name, lam, before, after, ra, dec, v, zhr, con, parent]) => ({ code, name, lam, before, after, ra: ra / 15, dec, v, zhr, con, parent }));
+
+function getMeteors(A) {
+  const k = S.sky.lat + ',' + S.sky.lng;
+  if (S.meteorCache && S.meteorCache.k === k && Date.now() - S.meteorCache.at < 1800e3) return S.meteorCache.v;
+  const v = meteorCalc(A); S.meteorCache = { k, at: Date.now(), v }; return v;
+}
+// Fecha en que el Sol llega a una longitud (con unas iteraciones de ajuste; precisa al minuto)
+function sunLonDate(A, lam, from) {
+  const el = t => A.SunPosition(new Date(t)).elon;
+  let t = from + ((lam - el(from) + 360) % 360) / 0.98565 * 864e5;
+  for (let i = 0; i < 6; i++) t += ((((lam - el(t)) % 360) + 540) % 360 - 180) / 0.98565 * 864e5;
+  return new Date(t);
+}
+function meteorCalc(A) {
+  const now = new Date(), o = S.sky, obs = new A.Observer(o.lat, o.lng, 0), la = o.lat * Math.PI / 180, tz = o.tz || Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return METEORS.map(m => {
+    const pk = sunLonDate(A, m.lam, +now - m.after * 864e5);
+    const start = new Date(+pk - m.before * 864e5), end = new Date(+pk + m.after * 864e5), active = now >= start && now <= end;
+    // Mejor momento la noche del pico: radiante lo más alto posible con el cielo bien oscuro
+    let best = null;
+    for (let h = -14; h <= 14; h += .5) {
+      const t = new Date(+pk + h * 36e5), se = A.Equator(A.Body.Sun, t, obs, true, true), sa = A.Horizon(t, obs, se.ra, se.dec, 'normal').altitude;
+      if (sa > -12) continue;
+      const lst = ((A.SiderealTime(t) + o.lng / 15) % 24 + 24) % 24, [az, alt] = hzFast(lst, la, m.ra, m.dec);
+      if (!best || alt > best.alt) best = { t, az, alt };
+    }
+    const maxAlt = 90 - Math.abs(o.lat - m.dec);
+    let moon = null;
+    if (best) { const me = A.Equator(A.Body.Moon, best.t, obs, true, true), mh = A.Horizon(best.t, obs, me.ra, me.dec, 'normal'), fr = A.Illumination(A.Body.Moon, best.t).phase_fraction; moon = { up: mh.altitude > 0, frac: fr }; }
+    const moonF = moon && moon.up ? (moon.frac > .75 ? .35 : moon.frac > .4 ? .6 : .85) : 1;
+    const rate = best && best.alt > 5 ? Math.max(1, Math.round(m.zhr * Math.sin(best.alt * Math.PI / 180) * moonF)) : 0;
+    const days = Math.round((+pk - +now) / 864e5);
+    const hemi = m.dec > 25 ? 'norte' : m.dec < -25 ? 'sur' : 'ambos';
+    return { ...m, peak: pk, start, end, active, best, rate, maxAlt, moon, days, hemi, tz };
+  }).filter(Boolean).sort((a, b) => (b.active - a.active) || (a.peak - b.peak));
+}
+const fmtDay = (d, tz) => d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz });
+function meteorHTML(A) {
+  const list = getMeteors(A).filter(m => m.active || m.days <= 200).slice(0, 8);
+  const city = esc(S.sky.name);
+  return `<div class="section-title" style="padding-left:2px" id="meteoros">☄️ Lluvias de estrellas</div>
+    <div class="explain">Las <b>estrellas fugaces</b> son pedacitos de polvo de un cometa que entran a la atmósfera a más de 100.000 km/h y se queman. Varias veces por año la Tierra cruza esas nubes de polvo y hay una <b>«lluvia de estrellas»</b>: parecen salir todas de un mismo punto del cielo, el <b>radiante</b>.</div>
+    ${list.map((m, idx) => {
+      const see = m.maxAlt > 10 && m.rate > 0;
+      const when = m.active ? (m.days > 0 ? `¡Activa ahora! El máximo es en ${m.days} día${m.days === 1 ? '' : 's'}` : m.days === 0 ? '¡Hoy es el máximo!' : `¡Activa ahora! (el máximo fue hace ${-m.days} día${m.days === -1 ? '' : 's'})`) : `Faltan ${m.days} días`;
+      const bestTxt = m.best ? `${m.best.t.getHours() < 7 || m.best.t.getHours() > 20 ? '' : ''}${m.best.t.toLocaleString('es-AR', { weekday: 'long', hour: '2-digit', minute: '2-digit', timeZone: m.tz })}` : '';
+      return `<div class="met ${m.active ? 'on' : ''} ${idx === 0 ? 'open' : ''}" data-met="${m.code}">
+        <div class="met-h"><span class="met-ic">☄️</span><span><b>${m.name}</b><small>${when}</small></span><span class="met-zhr">${see ? '~' + m.rate + '<small>por hora ▾</small>' : '—<small>no se ve ▾</small>'}</span></div>
+        <div class="met-b">
+          <div>📅 <b>Máximo:</b> ${fmtDay(m.peak, m.tz)} · activa del ${m.start.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })} al ${m.end.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}</div>
+          <div>📍 <b>¿Se ve desde ${city}?</b> ${see ? `Sí. Podrías ver unas <b>${m.rate} por hora</b> con cielo oscuro y despejado.` : `Casi no: el radiante ${m.maxAlt < 0 ? 'nunca sale' : 'queda muy bajo'} desde acá. Se ve mejor desde el hemisferio ${m.hemi === 'norte' ? 'norte' : 'sur'}.`}</div>
+          ${see && m.best ? `<div>⏰ <b>Mejor momento:</b> ${bestTxt}, lejos de las luces de la ciudad.</div>
+          <div>🧭 <b>Hacia dónde mirar:</b> salen desde el <b>${dirOf(m.best.az)}</b> (constelación de ${m.con}), ${altTxt(m.best.alt)}. Pero cruzan todo el cielo: acostate y mirá hacia arriba, a lo ancho.</div>` : ''}
+          ${m.moon ? `<div>🌙 <b>La Luna:</b> ${m.moon.up && m.moon.frac > .4 ? `va a estar ${Math.round(m.moon.frac * 100)}% iluminada y arriba: tapa las más débiles.` : 'no molesta: el cielo va a estar oscuro.'}</div>` : ''}
+          <div>☄️ <b>De dónde vienen:</b> son restos de ${m.parent}. Entran a ${fmt(m.v * 3600)} km/h.</div>
+          <div class="met-zhrtxt">En el mejor caso (cielo perfecto y radiante justo arriba) serían unas ${m.zhr} por hora.</div>
+          ${see ? `<button class="chip" data-met-ar="${m.code}">🔭 Mostrame dónde está el radiante</button>` : ''}
+        </div></div>`;
+    }).join('')}`;
+}
 // ---------- Brújula ----------
 // Usa el sensor del celular. En iPhone hay que pedir permiso con un toque; en Android viene en
 // "deviceorientationabsolute". La aguja dorada de arriba es hacia donde apunta el celu.
@@ -1365,7 +1460,7 @@ function arOri(e) {
 // Sin sensores (compu): se mira arrastrando
 function arManualR() { const m = AR.manual; return rotM(360 - m.az, 90 + m.alt, 0); }
 async function arLoad() {
-  try { const [A] = await Promise.all([loadAstro(), loadSkyData()]); AR.c = skyCompute(A, { noPass: true }); AR.cAt = Date.now(); } catch (e) { console.warn('ar', e); }
+  try { const [A] = await Promise.all([loadAstro(), loadSkyData()]); S.meteors = getMeteors(A); AR.c = skyCompute(A, { noPass: true }); AR.cAt = Date.now(); } catch (e) { console.warn('ar', e); }
 }
 function arResize() {
   const cv = $('#ar-cv'); AR.dpr = Math.min(devicePixelRatio || 1, 2); AR.W = innerWidth; AR.H = innerHeight;
@@ -1447,6 +1542,7 @@ function arFrame() {
     else if (o.kind === 'moon') { x.fillStyle = '#f5f1dc'; x.shadowColor = '#fff'; x.shadowBlur = 16; x.beginPath(); x.arc(p[0], p[1], 14, 0, 7); x.fill(); x.shadowBlur = 0; }
     else if (o.kind === 'planet') { x.fillStyle = o.color; x.shadowColor = o.color; x.shadowBlur = 12; x.beginPath(); x.arc(p[0], p[1], 6, 0, 7); x.fill(); x.shadowBlur = 0; }
     else if (o.kind === 'fuzzy') continue;
+    else if (o.kind === 'shower') { x.strokeStyle = '#ff8fd1'; x.lineWidth = 2; for (let k = 0; k < 8; k++) { const t = k * Math.PI / 4; x.beginPath(); x.moveTo(p[0] + Math.cos(t) * 6, p[1] + Math.sin(t) * 6); x.lineTo(p[0] + Math.cos(t) * 26, p[1] + Math.sin(t) * 26); x.stroke(); } }
     else { x.fillStyle = '#fff'; x.beginPath(); x.arc(p[0], p[1], 2.5, 0, 7); x.fill(); }
     if (o.kind !== 'star') { x.font = '700 13px "Space Grotesk",sans-serif'; x.fillStyle = '#fff'; x.textAlign = 'left'; x.fillText(o.name, p[0] + 12, p[1] + 4); x.textAlign = 'center'; }
   }
@@ -1463,7 +1559,7 @@ function angSep(az1, alt1, az2, alt2) {
 }
 function arIdentify(az, alt) {
   const c = AR.c, cat = c.cat, cand = [];
-  for (const o of c.objs) if (!(o.kind === 'star' && cat)) cand.push({ o, type: o.kind, bonus: o.kind === 'moon' || o.kind === 'sun' ? 4 : o.kind === 'planet' ? 2.5 : 0 });
+  for (const o of c.objs) if (!(o.kind === 'star' && cat)) cand.push({ o, type: o.kind, bonus: o.kind === 'moon' || o.kind === 'sun' ? 4 : o.kind === 'shower' ? 3 : o.kind === 'planet' ? 2.5 : 0 });
   if (cat) { for (const s2 of cat.stars) if (s2.mag < 3.5 || s2.name) cand.push({ o: s2, type: 'star', bonus: s2.name ? 1 - s2.mag * .3 : -s2.mag * .3 }); for (const d of cat.dsos) cand.push({ o: d, type: 'dso', bonus: .5 }); }
   for (const o of c.sats) if (o.key) cand.push({ o, type: 'sat', bonus: 2 });
   let best = null, bs = 7;
@@ -1475,7 +1571,7 @@ function arIdentify(az, alt) {
   let h = '';
   if (best) {
     const o = best.o, t = best.type;
-    const kind = t === 'planet' ? 'Planeta' : t === 'moon' ? 'Luna' : t === 'sun' ? 'Sol' : t === 'sat' ? 'Satélite' : t === 'dso' ? ({ gal: 'Galaxia', oc: 'Cúmulo de estrellas', gc: 'Cúmulo globular', neb: 'Nebulosa', dn: 'Nebulosa oscura' }[o.type] || 'Objeto del cielo profundo') : 'Estrella';
+    const kind = t === 'shower' ? 'Lluvia de estrellas · radiante' : t === 'planet' ? 'Planeta' : t === 'moon' ? 'Luna' : t === 'sun' ? 'Sol' : t === 'sat' ? 'Satélite' : t === 'dso' ? ({ gal: 'Galaxia', oc: 'Cúmulo de estrellas', gc: 'Cúmulo globular', neb: 'Nebulosa', dn: 'Nebulosa oscura' }[o.type] || 'Objeto del cielo profundo') : 'Estrella';
     const name = t === 'sat' ? (/ZARYA/.test(o.name) ? 'Estación Espacial (ISS)' : /TIANHE/.test(o.name) ? 'Estación china Tiangong' : 'Telescopio Hubble') : (o.name || (o.desig ? `${o.desig} ${SKYDATA?.cons[o.con]?.name ? 'de ' + SKYDATA.cons[o.con].name : ''}` : 'Estrella sin nombre'));
     const note = o.note || STAR_NOTES[o.name] || (t === 'star' ? (o.mag < 1 ? 'una de las más brillantes del cielo' : o.mag < 2.5 ? 'bien visible a simple vista' : 'se ve en cielos oscuros') : '');
     const dist = o.dist ? ` · a ${o.dist > 1e9 ? (o.dist / 1e9).toFixed(1).replace('.', ',') + ' mil millones' : o.dist > 1e6 ? fmt(o.dist / 1e6) + ' millones' : fmt(o.dist)} de km` : '';
@@ -1491,6 +1587,23 @@ $('#ar-close').onclick = closeAR;
 $('#ar-camtoggle').onclick = () => arCamera(!AR.camOn);
 addEventListener('resize', () => { if (!$('#ar').hidden) arResize(); });
 (() => { let last = null; const el = $('#ar'); el.addEventListener('pointerdown', e => { if (AR.manual) last = [e.clientX, e.clientY]; }); el.addEventListener('pointermove', e => { if (!last || !AR.manual) return; AR.manual.az = (AR.manual.az - (e.clientX - last[0]) * .15 + 360) % 360; AR.manual.alt = Math.max(-20, Math.min(89, AR.manual.alt + (e.clientY - last[1]) * .15)); last = [e.clientX, e.clientY]; }); addEventListener('pointerup', () => { last = null; }); })();
+
+// ---------- Guía de bienvenida ----------
+const GD = { i: 0 };
+function guideShow(i) {
+  const sl = document.querySelectorAll('.gd-s'); GD.i = Math.max(0, Math.min(sl.length - 1, i));
+  sl.forEach((x, k) => x.classList.toggle('on', k === GD.i));
+  $('#gd-dots').innerHTML = [...sl].map((_, k) => `<i class="${k === GD.i ? 'on' : ''}"></i>`).join('');
+  $('#gd-next').textContent = GD.i === sl.length - 1 ? '¡Empezar!' : 'Siguiente';
+}
+function openGuide() { openSheet(false); $('#guide').hidden = false; guideShow(0); }
+function closeGuide() { $('#guide').hidden = true; store.set('guiaVista', true); }
+$('#gd-next').onclick = () => GD.i >= document.querySelectorAll('.gd-s').length - 1 ? closeGuide() : guideShow(GD.i + 1);
+$('#gd-skip').onclick = closeGuide;
+$('#btn-help').onclick = openGuide;
+$('#sheet-help').onclick = openGuide;
+(() => { let x0 = null; const el = $('#guide'); el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true }); el.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (dx < -50) guideShow(GD.i + 1); else if (dx > 50) guideShow(GD.i - 1); }, { passive: true }); })();
+if (!store.get('guiaVista', false)) setTimeout(() => { if ($('#loader').classList.contains('gone')) openGuide(); else setTimeout(openGuide, 2500); }, 3000);
 
 // ---------- Arranque ----------
 const sub = $('#loader-sub');
