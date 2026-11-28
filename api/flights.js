@@ -30,13 +30,16 @@ export default async function handler(req, res) {
   const adsbLol = async () => { while (queue.length && Date.now() < end) add(await get((la, lo) => `https://api.adsb.lol/v2/lat/${la}/lon/${lo}/dist/250`, queue.shift())); };
   const airplanesLive = async () => { while (queue.length && Date.now() < end) { const t = Date.now(); add(await get((la, lo) => `https://api.airplanes.live/v2/point/${la}/${lo}/250`, queue.pop())); await sleep(Math.max(0, 1100 - (Date.now() - t))); } };
   await Promise.all([adsbLol(), adsbLol(), adsbLol(), airplanesLive()]);
-  // [lat, lng, altura (m), rumbo (°), velocidad (m/s), vuelo, país, modelo]
+  // [lat, lng, altura (m), rumbo (°), velocidad (m/s), vuelo, matrícula, modelo, hex, descripción, operador, squawk, emergencia, ascenso (ft/min)]
   const states = [...seen.values()].map(a => [
     +a.lat.toFixed(3), +a.lon.toFixed(3),
     Math.round((+a.alt_baro || +a.alt_geom || 0) * 0.3048),
     Math.round(a.track ?? a.true_heading ?? 0),
     Math.round((a.gs || 0) * 0.5144),
-    (a.flight || '').trim(), null, a.t || null,
+    (a.flight || '').trim(), a.r || null, a.t || null, a.hex,
+    a.desc || null, a.ownOp || null, a.squawk || null,
+    a.emergency && a.emergency !== 'none' ? a.emergency : null,
+    Math.round(a.baro_rate ?? a.geom_rate ?? 0),
   ]);
   res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=600, stale-if-error=86400');
   if (!states.length) { res.setHeader('Cache-Control', 'no-store'); return res.status(503).json({ error: 'sin datos', states: [], time: Math.floor(Date.now() / 1000) }); }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Planeta en vivo · Todo lo que pasa en la Tierra ahora</title>
-<meta name="description" content="Un globo 3D en tiempo real: terremotos, incendios, tormentas, volcanes, aviones, barcos, la Estación Espacial, noticias y las grandes ciudades del mundo, ahora mismo.">
+<meta name="description" content="Un globo 3D en tiempo real: terremotos, incendios, tormentas, volcanes, aviones (tocalos para ver el vuelo), barcos, satélites, el cielo de tu ciudad, la Estación Espacial, noticias y las grandes ciudades del mundo, ahora mismo.">
 <meta property="og:title" content="Planeta en vivo">
 <meta property="og:description" content="Todo lo que pasa en la Tierra, ahora mismo, en un globo 3D.">
 <meta name="theme-color" content="#03050c">
@@ -79,6 +79,7 @@
     <button class="tab" data-tab="noticias">Noticias</button>
     <button class="tab" data-tab="ciudades">Ciudades</button>
     <button class="tab" data-tab="planeta">Planeta</button>
+    <button class="tab tab-sky" data-tab="cielo">⭐ Cielo</button>
   </nav>
   <div class="tab-body">
     <div class="pane active" id="pane-ahora">
@@ -97,6 +98,7 @@
       <div id="cities"></div>
     </div>
     <div class="pane" id="pane-planeta"><div id="stats"></div></div>
+    <div class="pane" id="pane-cielo"><div id="sky"></div></div>
   </div>
 </aside>
 
@@ -120,6 +122,7 @@
     <button data-all="0">Apagar todo</button>
     <button data-all="lite">Modo liviano</button>
   </div>
+  <button class="sheet-sky" id="sheet-sky"><span>⭐</span><span><b>Mi cielo</b><small>Qué estrellas, planetas y satélites tenés arriba ahora y hacia dónde mirar</small></span><span>›</span></button>
   <div class="sheet-list" id="sheet-list"></div>
   <div class="sheet-foot" id="sheet-foot">Los datos se actualizan solos.</div>
 </section>

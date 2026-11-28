@@ -10,8 +10,12 @@ export default async function handler(req, res) {
     const recs = [];
     for (let i = 0; i + 2 < lines.length + 1; i += 3) if (lines[i + 1]?.startsWith('1 ') && lines[i + 2]?.startsWith('2 ')) recs.push([lines[i].trim(), lines[i + 1], lines[i + 2]]);
     if (recs.length < 100) throw new Error('pocos datos');
-    const step = Math.max(1, recs.length / n);
-    for (let k = 0; k < recs.length; k += step) out.push(recs[Math.floor(k)].join('\n'));
+    // Las estaciones espaciales y el Hubble van siempre; del resto se toma una muestra pareja
+    const KEY = /ZARYA|TIANHE|^HST$/, key = recs.filter(r => KEY.test(r[0])), rest = recs.filter(r => !KEY.test(r[0]));
+    for (const r of key) out.push(r.join('\n'));
+    const step = Math.max(1, rest.length / n);
+    for (let k = 0; k < rest.length; k += step) out.push(rest[Math.floor(k)].join('\n'));
+    res.setHeader('X-Total-Sats', String(recs.length));
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400, stale-if-error=604800');
     res.status(200).send(out.join('\n'));
