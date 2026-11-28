@@ -1,12 +1,17 @@
 // Espacio en vivo: próximos lanzamientos de cohetes y personas en el espacio (The Space Devs)
 // y asteroides que pasan cerca de la Tierra (NASA/JPL). Se guarda 1 hora en el CDN.
-const get = (u, ms = 12000) => fetch(u, { headers: { 'User-Agent': 'PlanetaEnVivo/1.3', Accept: 'application/json' }, signal: AbortSignal.timeout(ms) }).then(r => r.ok ? r.json() : null).catch(() => null);
+const diag = {};
+const get = (u, ms = 20000) => fetch(u, { headers: { 'User-Agent': 'PlanetaEnVivo/1.3', Accept: 'application/json' }, signal: AbortSignal.timeout(ms) })
+  .then(r => { diag[u.split('/')[2] + u.split('?')[0].slice(-22)] = r.status; return r.ok ? r.json() : null; })
+  .catch(e => { diag[u.split('/')[2] + u.split('?')[0].slice(-22)] = String(e).slice(0, 80); return null; });
+// Si el servidor principal nos limita, usamos el de desarrollo (mismos datos, sin límite)
+const getLL = async path => (await get('https://ll.thespacedevs.com' + path)) || get('https://lldev.thespacedevs.com' + path);
 const img = x => typeof x === 'string' ? x : x?.thumbnail_url || x?.image_url || null;
 
 export default async function handler(req, res) {
   const [ln, as, cad] = await Promise.all([
-    get('https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=12&mode=detailed&hide_recent_previous=true'),
-    get('https://ll.thespacedevs.com/2.3.0/astronauts/?in_space=true&limit=40&mode=normal'),
+    getLL('/2.3.0/launches/upcoming/?limit=12&mode=normal&hide_recent_previous=true'),
+    getLL('/2.3.0/astronauts/?in_space=true&limit=40&mode=normal'),
     get('https://ssd-api.jpl.nasa.gov/cad.api?date-min=now&date-max=%2B60&dist-max=0.05&sort=dist&fullname=true'),
   ]);
   const launches = (ln?.results || []).map(l => ({
@@ -14,11 +19,11 @@ export default async function handler(req, res) {
     provider: l.launch_service_provider?.name || '', rocket: l.rocket?.configuration?.full_name || l.rocket?.configuration?.name || '',
     mission: l.mission?.name || '', desc: (l.mission?.description || '').slice(0, 400), orbit: l.mission?.orbit?.name || '',
     pad: l.pad?.name || '', place: l.pad?.location?.name || '', cc: l.pad?.country?.alpha_2_code || l.pad?.location?.country?.alpha_2_code || l.pad?.country_code || '',
-    lat: +l.pad?.latitude, lng: +l.pad?.longitude, img: img(l.image),
+    lat: +l.pad?.latitude, lng: +l.pad?.longitude, img: img(l.image) || img(l.rocket?.configuration?.image),
     video: (l.vid_urls || l.vidURLs || []).map(v => v.url || v).find(Boolean) || null,
     prob: l.probability ?? null,
   })).filter(l => isFinite(l.lat) && isFinite(l.lng));
-  const people = (as?.results || []).map(a => ({
+  const people = (as?.results || []).filter(a => !/non-human/i.test(a.type?.name || '')).map(a => ({
     name: a.name, agency: a.agency?.abbrev || a.agency?.name || '', img: img(a.image) || a.profile_image_thumbnail || a.profile_image || null,
     nat: Array.isArray(a.nationality) ? a.nationality.map(n => n.nationality_name || n.name || n).join(', ') : a.nationality || '',
     days: a.time_in_space || null, flights: a.flights_count ?? null, job: a.type?.name || '',
@@ -31,7 +36,10 @@ export default async function handler(req, res) {
       return { name: (r[f.fullname] || r[f.des]).trim(), date: r[f.cd], km: Math.round(dkm), lunar: +(dkm / 384400).toFixed(2), kms: +(+r[f.v_rel]).toFixed(1), size: size ? Math.round(size) : null };
     });
   }
-  const ok = launches.length || people.length || asteroids.length;
-  res.setHeader('Cache-Control', ok ? 'public, max-age=600, s-maxage=3600, stale-while-revalidate=21600, stale-if-error=86400' : 'no-store');
-  res.status(ok ? 200 : 503).json({ time: Date.now(), launches, people, asteroids });
+  // Si algo falló, no lo guardamos tanto tiempo en el CDN, así se reintenta pronto
+  const ok = launches.length || people.length || asteroids.length, partial = !launches.length || !people.length || !asteroids.length;
+  res.setHeader('Cache-Control', !ok ? 'no-store' : partial ? 'public, max-age=120, s-maxage=600, stale-while-revalidate=3600' : 'public, max-age=600, s-maxage=3600, stale-while-revalidate=21600, stale-if-error=86400');
+  const out = { time: Date.now(), launches, people, asteroids };
+  if (new URL(req.url, 'http://x').searchParams.has('diag')) out.diag = diag;
+  res.status(ok ? 200 : 503).json(out);
 }
