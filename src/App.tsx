@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useStore } from './store';
 import { Avatar } from './ui';
+import { AuthScreen, Loading, Onboarding } from './views/Auth';
 import Club from './views/Club';
 import Partidos from './views/Partidos';
 import Ranking from './views/Ranking';
@@ -20,8 +21,43 @@ const readHash = (): Tab => {
   return TABS.some((t) => t.id === h) ? h : 'turnos';
 };
 
+function Account() {
+  const { state, dispatch, me, mode, auth, session, readOnly } = useStore();
+  if (mode === 'local') {
+    return (
+      <label className="whoami">
+        <Avatar name={me.name} id={me.id} size={32} />
+        <div>
+          <span className="muted small">Demo · jugando como</span>
+          <select value={me.id} onChange={(e) => dispatch({ type: 'setMe', id: e.target.value })} aria-label="Cambiar de jugador">
+            {state.players.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </label>
+    );
+  }
+  return (
+    <div className="whoami">
+      <Avatar name={me.name} id={me.id} size={32} />
+      <div>
+        <span className="muted small">{readOnly ? 'Solo lectura' : mode === 'artifact' ? 'Con tu cuenta de Claude' : session?.email}</span>
+        <strong className="whoami-name">{me.name}</strong>
+        {auth.signOut && session?.userId && (
+          <button className="link-btn" onClick={() => void auth.signOut!()}>
+            Cerrar sesión
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
-  const { state, dispatch, me } = useStore();
+  const { state, mode, session, sessionLoaded, ready, needsProfile, notice, readOnly } = useStore();
   const [tab, setTab] = useState<Tab>(readHash);
 
   useEffect(() => {
@@ -33,6 +69,11 @@ export default function App() {
   useEffect(() => {
     document.title = `${state.club.name} · Saque`;
   }, [state.club.name]);
+
+  if (!sessionLoaded) return <Loading />;
+  if (mode === 'supabase' && !session?.userId) return <AuthScreen />;
+  if (!ready) return <Loading />;
+  if (needsProfile) return <Onboarding />;
 
   const go = (t: Tab) => {
     location.hash = t;
@@ -74,22 +115,21 @@ export default function App() {
             </a>
           ))}
         </nav>
-        <label className="whoami">
-          <Avatar name={me.name} id={me.id} size={32} />
-          <div>
-            <span className="muted small">Jugando como</span>
-            <select value={me.id} onChange={(e) => dispatch({ type: 'setMe', id: e.target.value })} aria-label="Cambiar de jugador">
-              {state.players.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </label>
+        <Account />
       </aside>
 
       <main className="main">
+        <div className="mobile-account">
+          <Account />
+        </div>
+        {notice && <div className="banner warn">{notice}</div>}
+        {readOnly && !notice && (
+          <div className="banner">
+            {mode === 'artifact'
+              ? 'Estás viendo el club en modo lectura. Para reservar y editar, pedile al dueño que te comparta el link como Colaborador.'
+              : 'Iniciá sesión para reservar y editar.'}
+          </div>
+        )}
         {tab === 'turnos' && <Turnos />}
         {tab === 'partidos' && <Partidos />}
         {tab === 'ranking' && <Ranking />}

@@ -24,6 +24,8 @@ export interface Player {
   phone: string;
   baseRating: number;
   joinedAt: string;
+  /** Cuenta que inició sesión y es dueña de este perfil. */
+  userId?: string;
 }
 
 export interface Booking {

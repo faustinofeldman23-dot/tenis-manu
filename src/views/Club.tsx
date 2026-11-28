@@ -7,7 +7,7 @@ import { Avatar, Modal, useToast } from '../ui';
 const WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
 export default function Club() {
-  const { state, dispatch, player, court } = useStore();
+  const { state, dispatch, player, court, mode } = useStore();
   const toast = useToast();
   const { bookings, courts, club } = state;
   const today = todayISO();
@@ -279,7 +279,13 @@ export default function Club() {
         <div className="settings">
           <label className="field">
             <span>Nombre del club</span>
-            <input value={club.name} onChange={(e) => dispatch({ type: 'updateClub', club: { name: e.target.value } })} />
+            <ClubNameInput
+              value={club.name}
+              onCommit={(name) => {
+                dispatch({ type: 'updateClub', club: { name } });
+                toast('Nombre del club actualizado');
+              }}
+            />
           </label>
           <label className="field">
             <span>Abre</span>
@@ -310,7 +316,7 @@ export default function Club() {
           <button className="btn ghost" onClick={() => setAddingPlayer(true)}>
             + Agregar socio/jugador
           </button>
-          {!confirmReset ? (
+          {mode === 'local' && (!confirmReset ? (
             <button className="btn danger-ghost" onClick={() => setConfirmReset(true)}>
               Restaurar datos de demo
             </button>
@@ -325,7 +331,7 @@ export default function Club() {
             >
               Sí, borrar todo y restaurar
             </button>
-          )}
+          ))}
         </div>
       </div>
 
@@ -464,5 +470,30 @@ function AddPlayer({ onClose }: { onClose: () => void }) {
         </div>
       </div>
     </Modal>
+  );
+}
+
+/** Guarda el nombre al salir del campo o con Enter (no en cada tecla). */
+function ClubNameInput({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  const [focused, setFocused] = useState(false);
+  const shown = focused ? draft : value;
+  const commit = () => {
+    setFocused(false);
+    const v = draft.trim();
+    if (v && v !== value) onCommit(v);
+  };
+  return (
+    <input
+      id="club-name"
+      value={shown}
+      onFocus={() => {
+        setDraft(value);
+        setFocused(true);
+      }}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
+    />
   );
 }

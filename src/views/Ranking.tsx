@@ -254,7 +254,7 @@ function LoadResult({ onClose }: { onClose: () => void }) {
 }
 
 function PlayerProfile({ player, onClose }: { player: Player; onClose: () => void }) {
-  const { state, stats, me, dispatch } = useStore();
+  const { state, stats, me, dispatch, mode } = useStore();
   const toast = useToast();
   const s = stats.get(player.id)!;
   const matches = state.matches
@@ -324,7 +324,7 @@ function PlayerProfile({ player, onClose }: { player: Player; onClose: () => voi
         })}
         {matches.length === 0 && <li className="muted small">Sin partidos todavía.</li>}
       </ul>
-      {player.id !== me.id && (
+      {mode === 'local' && player.id !== me.id && (
         <button
           className="btn ghost full"
           onClick={() => {

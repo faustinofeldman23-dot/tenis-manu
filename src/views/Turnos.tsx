@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { addDays, dayNum, firstName, fmtMoney, formatDay, formatHour, isPast, monthShort, slotPrice, todayISO, weekdayShort } from '../lib';
 import { useStore } from '../store';
 import type { Booking } from '../types';
+import { Empty } from '../ui';
 import { BookingDetailModal, NewBookingModal } from './booking';
 
 export default function Turnos() {
@@ -101,7 +102,11 @@ export default function Turnos() {
         </button>
       )}
 
-      <div className="grid-wrap">
+      {courts.length === 0 && (
+        <Empty icon="🎾" title="Todavía no hay canchas cargadas" text="Agregalas desde la sección Club, con su superficie y sus precios." />
+      )}
+
+      <div className="grid-wrap" hidden={courts.length === 0}>
         <div className="grid" style={{ gridTemplateColumns: `56px repeat(${courts.length}, minmax(112px, 1fr))` }}>
           <div className="grid-corner" />
           {courts.map((c) => (
