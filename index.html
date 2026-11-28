@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Planeta en vivo · Todo lo que pasa en la Tierra ahora</title>
+<meta name="description" content="Un globo 3D en tiempo real: terremotos, incendios, tormentas, volcanes, aviones, barcos, la Estación Espacial, noticias y las grandes ciudades del mundo, ahora mismo.">
+<meta property="og:title" content="Planeta en vivo">
+<meta property="og:description" content="Todo lo que pasa en la Tierra, ahora mismo, en un globo 3D.">
+<meta name="theme-color" content="#03050c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Planeta">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://esm.sh" crossorigin>
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="globe"></div>
+
+<div id="loader">
+  <div class="loader-orb"></div>
+  <div class="loader-title">PLANETA EN VIVO</div>
+  <div class="loader-sub" id="loader-sub">Conectando con satélites…</div>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="live-dot"></span>
+    <div>
+      <div class="brand-name">PLANETA <b>EN VIVO</b></div>
+      <div class="brand-sub" id="brand-sub">La Tierra, ahora mismo</div>
+    </div>
+  </div>
+  <div class="clocks">
+    <div class="clock"><span class="clock-label">UTC</span><span class="mono" id="clock-utc">--:--:--</span></div>
+    <div class="clock"><span class="clock-label">Tu hora</span><span class="mono" id="clock-local">--:--:--</span></div>
+  </div>
+  <div class="search">
+    <input id="search" type="search" placeholder="Buscar ciudad o país…" autocomplete="off" aria-label="Buscar ciudad o país">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <button class="dots" id="btn-dots" aria-label="Qué ver en el mapa" title="Qué ver en el mapa"><i></i><i></i><i></i></button>
+</header>
+
+<!-- Botones rápidos (celular): un toque prende o apaga cada capa -->
+<nav class="quick" id="quick" aria-label="Capas rápidas"></nav>
+
+<aside class="left" id="left">
+  <section class="card">
+    <div class="card-head">Capas <button class="link-btn" id="btn-open-sheet">Ver dónde hay ›</button></div>
+    <div class="layers" id="layers"></div>
+  </section>
+  <section class="card counters">
+    <div class="card-head">El mundo en este segundo <span class="hint" title="Estimaciones basadas en tasas anuales de la ONU y el Global Carbon Project">estimado</span></div>
+    <div class="counter"><span>Población mundial</span><b class="mono" id="c-pop">—</b></div>
+    <div class="counter"><span>Nacimientos hoy</span><b class="mono up" id="c-births">—</b></div>
+    <div class="counter"><span>Muertes hoy</span><b class="mono" id="c-deaths">—</b></div>
+    <div class="counter"><span>CO₂ emitido hoy (t)</span><b class="mono warn" id="c-co2">—</b></div>
+    <div class="counter"><span>Vueltas de la ISS hoy</span><b class="mono" id="c-orbits">—</b></div>
+  </section>
+  <section class="card legend">
+    <div class="card-head">Sismos por magnitud</div>
+    <div class="legend-bar"></div>
+    <div class="legend-scale"><span>1</span><span>3</span><span>5</span><span>7+</span></div>
+  </section>
+</aside>
+
+<aside class="right" id="right">
+  <button class="grab" id="grab" aria-label="Abrir o cerrar panel"><span></span></button>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="ahora">Ahora</button>
+    <button class="tab" data-tab="noticias">Noticias</button>
+    <button class="tab" data-tab="ciudades">Ciudades</button>
+    <button class="tab" data-tab="planeta">Planeta</button>
+  </nav>
+  <div class="tab-body">
+    <div class="pane active" id="pane-ahora">
+      <div class="filters" id="feed-filters"></div>
+      <div class="feed" id="feed"></div>
+    </div>
+    <div class="pane" id="pane-noticias"><div class="feed" id="news"></div></div>
+    <div class="pane" id="pane-ciudades">
+      <div class="sortbar">
+        Ordenar:
+        <button data-sort="pop" class="active">Población</button>
+        <button data-sort="temp">Temperatura</button>
+        <button data-sort="time">Hora</button>
+        <button data-sort="aqi">Aire</button>
+      </div>
+      <div id="cities"></div>
+    </div>
+    <div class="pane" id="pane-planeta"><div id="stats"></div></div>
+  </div>
+</aside>
+
+<div id="detail" class="detail" hidden>
+  <button class="detail-close" id="detail-close" aria-label="Cerrar">✕</button>
+  <div id="detail-body"></div>
+</div>
+
+<!-- Menú de los 3 puntitos: qué hay, dónde hay, prender/apagar -->
+<div id="sheet-bg" class="sheet-bg" hidden></div>
+<section id="sheet" class="sheet" hidden aria-label="Qué ver en el mapa">
+  <div class="sheet-head">
+    <div>
+      <div class="sheet-title">¿Qué querés ver?</div>
+      <div class="sheet-sub" id="sheet-sub">Tocá para prender o apagar · «Ir» te lleva a donde hay</div>
+    </div>
+    <button class="detail-close" id="sheet-close" aria-label="Cerrar">✕</button>
+  </div>
+  <div class="sheet-actions">
+    <button data-all="1">Prender todo</button>
+    <button data-all="0">Apagar todo</button>
+    <button data-all="lite">Modo liviano</button>
+  </div>
+  <div class="sheet-list" id="sheet-list"></div>
+  <div class="sheet-foot" id="sheet-foot">Los datos se actualizan solos.</div>
+</section>
+
+<div class="controls">
+  <button id="btn-tour" title="Recorrer lo más importante">▶ Tour</button>
+  <button id="btn-rotate" title="Girar el planeta" class="on">⟳ Girar</button>
+  <button id="btn-home" title="Volver a la vista general">⌂</button>
+</div>
+
+<footer class="ticker"><div class="ticker-track" id="ticker"></div></footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

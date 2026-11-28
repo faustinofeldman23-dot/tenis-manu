@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/flights.js": { "maxDuration": 60 },
+    "api/ships.js": { "maxDuration": 30 },
+    "api/sats.js": { "maxDuration": 30 }
+  }
+}

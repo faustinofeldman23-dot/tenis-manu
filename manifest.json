@@ -1,0 +1,13 @@
+{
+  "name": "Planeta en vivo",
+  "short_name": "Planeta",
+  "description": "Todo lo que pasa en la Tierra, ahora mismo, en un globo 3D.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#03050c",
+  "theme_color": "#03050c",
+  "lang": "es",
+  "icons": [
+    { "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
