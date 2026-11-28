@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react';
-import { addDays, dayNum, downloadCSV, fmtMoney, formatDay, formatHour, fromISO, todayISO, uid, weekdayShort } from '../lib';
+import { addDays, dayNum, fmtMoney, formatDay, formatHour, fromISO, todayISO, toCSV, uid, weekdayShort } from '../lib';
 import { useStore } from '../store';
 import type { Court, Surface } from '../types';
 import { Avatar, Modal, useToast } from '../ui';
@@ -14,6 +14,7 @@ export default function Club() {
   const [editCourt, setEditCourt] = useState<Court | null>(null);
   const [addingPlayer, setAddingPlayer] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [csvText, setCsvText] = useState<string | null>(null);
 
   const hours = useMemo(
     () => Array.from({ length: club.closeHour - club.openHour }, (_, i) => club.openHour + i),
@@ -86,8 +87,11 @@ export default function Club() {
     const rows = [...bookings]
       .sort((a, b) => (a.date === b.date ? a.hour - b.hour : a.date < b.date ? -1 : 1))
       .map((b) => [b.date, formatHour(b.hour), court(b.courtId)?.name ?? '', player(b.playerId)?.name ?? '', b.price, b.paid ? 'Pagado' : 'Pendiente', b.note]);
-    downloadCSV(`turnos-${today}.csv`, [['Fecha', 'Hora', 'Cancha', 'Jugador', 'Precio', 'Estado', 'Nota'], ...rows]);
-    toast('CSV descargado');
+    const csv = toCSV([['Fecha', 'Hora', 'Cancha', 'Jugador', 'Precio', 'Estado', 'Nota'], ...rows]);
+    navigator.clipboard
+      .writeText(csv)
+      .then(() => toast(`${rows.length} turnos copiados: pegalos en Excel o Google Sheets`))
+      .catch(() => setCsvText(csv));
   };
 
   return (
@@ -98,7 +102,7 @@ export default function Club() {
           <p className="muted">Cómo viene {club.name} esta semana.</p>
         </div>
         <button className="btn ghost" onClick={exportCSV}>
-          ⬇ Exportar turnos
+          Copiar turnos (CSV)
         </button>
       </div>
 
@@ -327,6 +331,12 @@ export default function Club() {
 
       {editCourt && <CourtEditor court={editCourt} onClose={() => setEditCourt(null)} />}
       {addingPlayer && <AddPlayer onClose={() => setAddingPlayer(false)} />}
+      {csvText !== null && (
+        <Modal title="Turnos en CSV" onClose={() => setCsvText(null)}>
+          <p className="hint">Seleccioná todo, copialo y pegalo en Excel o Google Sheets.</p>
+          <textarea className="csv-box" readOnly rows={12} value={csvText} onFocus={(e) => e.currentTarget.select()} />
+        </Modal>
+      )}
     </section>
   );
 }
@@ -336,6 +346,7 @@ function CourtEditor({ court, onClose }: { court: Court; onClose: () => void }) 
   const { state, dispatch } = useStore();
   const toast = useToast();
   const [c, setC] = useState(court);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const exists = state.courts.some((x) => x.id === court.id);
   const futureBookings = state.bookings.filter((b) => b.courtId === court.id && b.date >= todayISO()).length;
 
@@ -349,13 +360,13 @@ function CourtEditor({ court, onClose }: { court: Court; onClose: () => void }) 
             <button
               className="btn danger-ghost"
               onClick={() => {
-                if (futureBookings && !confirm(`Tiene ${futureBookings} turnos futuros que se van a cancelar. ¿Seguir?`)) return;
+                if (futureBookings && !confirmDelete) return setConfirmDelete(true);
                 dispatch({ type: 'removeCourt', id: court.id });
                 toast('Cancha eliminada', 'warn');
                 onClose();
               }}
             >
-              Eliminar
+              {confirmDelete ? `Sí, eliminar y cancelar ${futureBookings} turnos` : 'Eliminar'}
             </button>
           )}
           <button
