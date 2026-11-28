@@ -344,3 +344,18 @@ button.stat:hover{border-color:#5ce1ff55;background:#5ce1ff0c}
 .sky-ar-btn b{display:block;font-size:16px}
 .sky-ar-btn small{display:block;font-size:12.5px;color:#d5def5;margin-top:2px}
 .sk-con{font-size:9px;fill:#b48cff;opacity:.8;font-family:var(--font);letter-spacing:.06em;text-anchor:middle}
+
+/* Espacio */
+.mk-rocket{display:flex;align-items:center;gap:4px;font-size:20px;filter:drop-shadow(0 0 8px #ff8fd1)}
+.mk-rocket span{font-size:10.5px;font-family:var(--mono);background:#2a0f22cc;border:1px solid #ff8fd166;color:#ffc6e8;padding:2px 6px;border-radius:6px;white-space:nowrap;filter:none}
+.mk-rocket span:empty{display:none}
+.ln-cd{margin-top:12px;padding:12px;border-radius:14px;background:linear-gradient(90deg,#ff8fd11c,#7c8bff1c);border:1px solid #ff8fd144;text-align:center}
+.ln-cd span{display:block;font-family:var(--mono);font-size:30px;font-weight:700;color:#ffd1ee;letter-spacing:.02em}
+.ln-cd small{display:block;color:var(--muted);font-size:12px;margin-top:2px;text-transform:capitalize}
+.astros{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;padding:4px 6px}
+.astro{text-align:center;background:#ffffff07;border:1px solid var(--line);border-radius:12px;padding:8px 4px}
+.astro img,.astro>span{width:46px;height:46px;border-radius:50%;object-fit:cover;display:grid;place-items:center;margin:0 auto 4px;background:#ffffff10;font-size:24px}
+.astro b{display:block;font-size:11px;line-height:1.2}
+.astro small{display:block;font-size:10px;color:var(--muted);margin-top:2px}
+.ast-bar{display:block;height:4px;border-radius:3px;background:#ffffff12;margin-top:6px;overflow:hidden}
+.ast-bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb347,#ff5a5a)}

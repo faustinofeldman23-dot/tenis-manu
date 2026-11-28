@@ -13,7 +13,8 @@ const ago = t => { const s = (t - Date.now()) / 1000, a = Math.abs(s); return a 
 const fmt = n => Math.round(n).toLocaleString('es-AR');
 const getJSON = async (u, ms = 20000) => { const r = await fetch(u, { signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error(r.status); return r.json(); };
 const km = (a, b, c, d) => { const R = 6371, t = Math.PI / 180, x = Math.sin((c - a) * t / 2) ** 2 + Math.cos(a * t) * Math.cos(c * t) * Math.sin((d - b) * t / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
-const cityTime = (tz, o = {}) => new Date().toLocaleTimeString('es-AR', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false, ...o });
+const TF = new Map();
+const cityTime = (tz, o = {}) => { const k = tz + (o.second ? 's' : ''); let f = TF.get(k); if (!f) TF.set(k, f = new Intl.DateTimeFormat('es-AR', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false, ...o })); return f.format(new Date()); };
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 // Celular / pantalla táctil: menos carga para que el globo no se trabe
@@ -27,6 +28,9 @@ const L = {
   barcos: { on: true, name: 'Barcos', short: 'Barcos', icon: '🚢', color: '#3dffc5' },
   sismos: { on: true, name: 'Sismos', short: 'Sismos', icon: '〰️', color: '#ff6a3d' },
   eventos: { on: true, name: 'Incendios, tormentas y volcanes', short: 'Naturaleza', icon: '🔥', color: '#ffb347' },
+  cohetes: { on: true, name: 'Lanzamientos de cohetes', short: 'Cohetes', icon: '🚀', color: '#ff8fd1' },
+  auroras: { on: true, name: 'Auroras en vivo', short: 'Auroras', icon: '🌌', color: '#4dff9a' },
+  viento: { on: true, name: 'Viento del planeta', short: 'Viento', icon: '🌬️', color: '#9fd8ff' },
   noticias: { on: true, name: 'Noticias', short: 'Noticias', icon: '📰', color: '#b48cff' },
   iss: { on: true, name: 'Estación Espacial', short: 'ISS', icon: '🛰️', color: '#a6ff6b' },
   sats: { on: !TOUCH, name: 'Satélites activos', short: 'Satélites', icon: '📡', color: '#5ce1ff' },
@@ -118,7 +122,7 @@ const world = new Globe($('#globe'), { animateIn: true, rendererConfig: { antial
   .pointColor(d => d.kind === 'quake' ? magColor(d.mag, .92) : 'rgba(255,122,26,.95)')
   .pointAltitude(d => d.kind === 'quake' ? Math.max(.005, (d.mag - 0.5) * 0.022) : .003)
   .pointRadius(d => d.kind === 'quake' ? .07 + Math.max(0, d.mag) * .035 : TOUCH ? .17 : .13)
-  .pointResolution(TOUCH ? 6 : 8).pointsMerge(false).pointsTransitionDuration(0)
+  .pointResolution(TOUCH ? 6 : 8).pointsMerge(TOUCH).pointsTransitionDuration(0)
   .pointLabel(d => d.kind === 'quake' ? tipBox(`<b>M ${d.mag.toFixed(1)}</b> · ${esc(dirES(d.place))}<br><span style="color:#8b97b5">${ago(d.time)}</span>`) : tipBox(esc(d.tip)))
   // Ruta del avión elegido (origen → destino)
   .arcStartLat('sLat').arcStartLng('sLng').arcEndLat('eLat').arcEndLng('eLng').arcColor(() => ['rgba(255,210,122,.95)', 'rgba(92,225,255,.95)'])
@@ -127,13 +131,15 @@ const world = new Globe($('#globe'), { animateIn: true, rendererConfig: { antial
   .ringLat('lat').ringLng('lng').ringColor(d => d.ring).ringMaxRadius('r').ringPropagationSpeed('speed').ringRepeatPeriod('period')
   // Trayectorias: tormentas y órbita de la ISS
   .pathPoints('pts').pathPointLat(p => p[0]).pathPointLng(p => p[1]).pathPointAlt(p => p[2] ?? .002).pathColor('color').pathStroke('stroke')
-  .pathDashLength(d => d.dash ? .03 : 1).pathDashGap(d => d.dash ? .015 : 0).pathDashAnimateTime(d => d.dash ? 60000 : 0).pathTransitionDuration(0)
+  .pathDashLength(d => d.wind ? .28 : d.dash ? .03 : 1).pathDashGap(d => d.wind ? .72 : d.dash ? .015 : 0).pathDashAnimateTime(d => d.wind ? d.t : d.dash ? 60000 : 0).pathDashInitialGap(d => d.wind ? d.g : 0).pathTransitionDuration(0)
   // Aviones, satélites y barcos
   .particlesList(d => d).particleLat('lat').particleLng('lng').particleAltitude('alt').particlesSize(s => s.size).particlesSizeAttenuation(false).particlesColor(s => s.color)
   // Marcadores HTML
   .htmlLat('lat').htmlLng('lng').htmlAltitude(d => d.alt || 0).htmlElement(d => d._el || (d._el = makeMarker(d))).htmlTransitionDuration(0)
   .htmlElementVisibilityModifier((el, v) => { el.style.opacity = v ? 1 : 0; if (!TOUCH) el.style.pointerEvents = v ? 'auto' : 'none'; });
 
+// En el celu los toques los detectamos nosotros: apagar el «raycasting» de la librería ahorra mucho trabajo por cuadro
+if (TOUCH) world.enablePointerInteraction(false);
 try { world.renderer().setPixelRatio(Math.min(devicePixelRatio || 1, TOUCH ? 1.5 : 2)); } catch {}
 
 const ctr = world.controls();
@@ -197,6 +203,7 @@ function makeMarker(d) {
   el.className = 'mk';
   if (d.kind === 'event') el.innerHTML = `<span class="mk-emoji">${d.icon}</span>`;
   else if (d.kind === 'newsPin') el.innerHTML = `<i class="mk-news"></i>`;
+  else if (d.kind === 'launch') el.innerHTML = `<div class="mk-rocket">🚀<span data-cd="${esc(d.net)}" data-cds="1"></span></div>`;
   else if (d.kind === 'iss') el.innerHTML = `<div class="mk-iss">🛰️<span>ISS</span></div>`;
   else if (d.kind === 'sun') el.innerHTML = `<span class="mk-emoji" style="font-size:22px;filter:drop-shadow(0 0 14px #ffd000)">☀️</span>`;
   else if (d.kind === 'city') el.innerHTML = `<div class="mk-city ${d.pop >= 9 ? 'big' : ''}"><i></i><span>${esc(d.name)}</span></div>`;
@@ -214,6 +221,7 @@ function renderHtml() {
   if (L.ciudades.on) h.push(...(TOUCH ? S.cities.filter(c => c.pop >= 4 || c.cc === 'AR') : S.cities));
   if (L.eventos.on) h.push(...S.events.filter(e => e.cat !== 'wildfires'));
   if (L.noticias.on) h.push(...S.newsPins);
+  if (L.cohetes.on) h.push(...(S.launchPins || []));
   if (L.iss.on && S.iss) h.push(S.iss);
   world.htmlElementsData(h);
 }
@@ -223,8 +231,9 @@ function renderQuakes() {
 }
 function renderRings() {
   const now = Date.now(), rings = [];
-  if (L.sismos.on) for (const q of S.quakes) if ((q.mag >= 4.5 && now - q.time < 864e5) || (q.mag >= 2.5 && now - q.time < 2 * 3600e3)) {
-    const c = magRGB(q.mag); rings.push({ lat: q.lat, lng: q.lng, r: 1.5 + q.mag * 1.1, speed: 1.6 + q.mag * .3, period: 2600 - q.mag * 180, ring: t => `rgba(${c.join(',')},${(1 - t) * .9})` });
+  if (L.sismos.on) for (const q of S.quakes) if ((q.mag >= 4.5 && now - q.time < 864e5) || (!TOUCH && q.mag >= 2.5 && now - q.time < 2 * 3600e3)) {
+    if (TOUCH && rings.length >= 14) break;
+    const c = magRGB(q.mag).join(','); rings.push({ lat: q.lat, lng: q.lng, r: 1.5 + q.mag * 1.1, speed: 1.6 + q.mag * .3, period: 2600 - q.mag * 180, ring: t => `rgba(${c},${((1 - t) * .9).toFixed(2)})` });
   }
   if (L.iss.on && S.iss) rings.push({ lat: S.iss.lat, lng: S.iss.lng, r: 9, speed: 3, period: 3000, ring: t => `rgba(166,255,107,${(1 - t) * .5})` });
   if (L.vuelos.on) for (const p of S.emerg || []) rings.push({ lat: p.lat, lng: p.lng, r: 4, speed: 3, period: 900, ring: t => `rgba(255,59,92,${1 - t})` });
@@ -233,6 +242,7 @@ function renderRings() {
 }
 function renderPaths() {
   const p = [];
+  if (L.viento.on && S.windPaths) p.push(...S.windPaths);
   if (L.eventos.on) for (const e of S.events) if (e.track) p.push({ pts: e.track, color: ['rgba(255,179,71,.15)', 'rgba(255,179,71,.95)'], stroke: 1.2 });
   if (L.iss.on && S.issTrack.length) p.push({ pts: S.issTrack, color: ['rgba(166,255,107,.05)', 'rgba(166,255,107,.85)', 'rgba(166,255,107,.05)'], stroke: .8, dash: true });
   if (selPlane) {
@@ -401,7 +411,8 @@ function renderParticles(force) {
   const ps = S.planeSets || [[], [], []];
   ['#ff9a4d', '#ffd27a', '#fff6d8'].forEach((c, k) => { ps[k].color = c; ps[k].size = TOUCH ? 2.6 : 3; });
   SATS.pts.color = '#5ce1ff'; SATS.pts.size = TOUCH ? 1.4 : 1.6; SHIPS.color = '#3dffc5'; SHIPS.size = 2.4;
-  world.particlesData([...(L.vuelos.on ? ps : []), L.sats.on && SATS.pts, L.barcos.on && SHIPS].filter(a => a && a.length));
+  const au = L.auroras.on && S.auroraSets ? S.auroraSets : [];
+  world.particlesData([...au, ...(L.vuelos.on ? ps : []), L.sats.on && SATS.pts, L.barcos.on && SHIPS].filter(a => a && a.length));
 }
 function tickParticles() {
   movePlanes(); moveSats(); renderParticles();
@@ -442,6 +453,100 @@ async function loadShips() {
     renderParticles(true); afterData();
   } catch (e) { console.warn('barcos', e); }
 }
+
+// ---------- Espacio: cohetes, astronautas y asteroides ----------
+const cdText = net => {
+  const ms = Date.parse(net) - Date.now(), a = Math.abs(ms), d = Math.floor(a / 864e5), h = Math.floor(a / 36e5) % 24, m = Math.floor(a / 6e4) % 60, sec = Math.floor(a / 1e3) % 60, p = n => String(n).padStart(2, '0');
+  if (ms < 0) return a < 3 * 3600e3 ? `¡Despegó hace ${a < 36e5 ? m + ' min' : h + ' h ' + m + ' min'}!` : 'ya despegó';
+  return `T–${d ? ' ' + d + ' d' : ''} ${p(h)}:${p(m)}:${p(sec)}`;
+};
+const cdShort = net => { const ms = Date.parse(net) - Date.now(); if (ms < 0) return '¡ya!'; if (ms > 864e5) return Math.floor(ms / 864e5) + ' d'; const h = Math.floor(ms / 36e5), m = Math.floor(ms / 6e4) % 60; return h ? `${h} h ${m} min` : `${m} min`; };
+async function loadSpace() {
+  try {
+    const d = await getJSON('/api/space', 40000);
+    S.launches = (d.launches || []).filter(l => Date.parse(l.net) > Date.now() - 3 * 3600e3).map(l => ({ ...l, kind: 'launch', id: 'l-' + l.id, title: l.name, tip: `🚀 ${l.name}` }));
+    const seen = new Set(); S.launchPins = S.launches.filter(l => { const k = l.lat.toFixed(2) + l.lng.toFixed(2); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 10);
+    S.people = d.people || []; S.asteroids = d.asteroids || []; S.upd.cohetes = Date.now();
+    renderHtml(); afterData();
+  } catch (e) { console.warn('espacio', e); }
+}
+function launchHTML(l) {
+  const st = { Go: '✅ Confirmado', TBD: '⏳ Fecha a confirmar', TBC: '⏳ A confirmar', Hold: '⏸️ En espera', Success: '🎉 Éxito', Failure: '💥 Falló', 'In Flight': '🛫 En vuelo' }[l.status] || l.statusName || '';
+  const when = new Date(l.net);
+  return `<div class="d-kicker" style="color:#ff8fd1">🚀 Lanzamiento de cohete</div>
+    <div class="d-title">${esc(l.mission || l.name)}</div>
+    <div class="d-sub">${esc(l.rocket)}${l.provider ? ' · ' + esc(l.provider) : ''}</div>
+    <div class="ln-cd"><span data-cd="${esc(l.net)}">${cdText(l.net)}</span><small>${when.toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} (tu hora)</small></div>
+    ${l.img ? `<img class="d-img" src="${esc(l.img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+    <div class="d-grid"><div><small>Estado</small><b style="font-size:13px">${esc(st)}</b></div><div><small>Órbita</small><b style="font-size:13px">${esc(l.orbit || '—')}</b></div><div><small>Clima apto</small><b>${l.prob != null && l.prob >= 0 ? l.prob + '%' : '—'}</b></div></div>
+    <div class="d-text">📍 ${esc(l.pad)}${l.place ? ', ' + esc(l.place) : ''} ${l.cc ? flag(l.cc) : ''}</div>
+    ${l.desc ? `<div class="d-text">${esc(l.desc)}</div>` : ''}
+    ${l.video ? `<a class="d-link" href="${esc(l.video)}" target="_blank" rel="noopener">▶ Ver la transmisión en vivo ↗</a>` : ''}
+    <div class="d-text" style="color:var(--muted);font-size:12px">Datos de The Space Devs. Los horarios de lanzamiento cambian seguido.</div>`;
+}
+function spaceHTML() {
+  let h = '';
+  const ls = (S.launches || []).slice(0, 5);
+  if (ls.length) h += `<div class="section-title">🚀 Próximos lanzamientos de cohetes</div>` + ls.map(l => `<button class="item" data-id="${esc(l.id)}"><span class="ic" style="background:#ff8fd11c">🚀</span><span class="tx"><span class="t1">${esc(l.mission || l.name)}</span><span class="t2"><span>${esc(l.rocket)} · ${l.cc ? flag(l.cc) : ''} ${esc(l.place.split(',')[0] || l.pad)}</span><b class="mono" style="color:#ff8fd1" data-cd="${esc(l.net)}">${cdText(l.net)}</b></span></span></button>`).join('');
+  const pp = S.people || [];
+  if (pp.length) h += `<div class="section-title">👨‍🚀 Ahora hay ${pp.length} personas en el espacio</div><div class="astros">${pp.map(a => `<div class="astro">${a.img ? `<img src="${esc(a.img)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'👨‍🚀'}))">` : '<span>👨‍🚀</span>'}<b>${esc(a.name)}</b><small>${esc(a.agency || a.nat || '')}</small></div>`).join('')}</div>`;
+  const as = (S.asteroids || []).slice(0, 6);
+  if (as.length) h += `<div class="section-title">☄️ Asteroides que pasan cerca de la Tierra</div>` + as.map(a => { const dt = new Date(a.date.replace(/-(\w{3})-/, (m, mo) => '-' + ({ Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12' }[mo]) + '-').replace(' ', 'T') + 'Z');
+    return `<div class="item"><span class="ic" style="background:#ffb3471a">☄️</span><span class="tx"><span class="t1">${esc(a.name)}${a.size ? ` · ~${a.size >= 1000 ? (a.size / 1000).toFixed(1).replace('.', ',') + ' km' : fmt(a.size) + ' m'}` : ''}</span><span class="t2"><span>${isNaN(dt) ? esc(a.date) : dt.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}</span><span>a ${String(a.lunar).replace('.', ',')} veces la distancia a la Luna</span><span>${fmt(a.kms * 3600)} km/h</span></span><span class="ast-bar"><i style="width:${Math.max(3, Math.min(100, 100 - a.lunar * 4))}%"></i></span></span></div>`; }).join('');
+  return h;
+}
+
+// ---------- Auroras en vivo (NOAA) ----------
+async function loadAurora() {
+  try {
+    const d = await getJSON('/api/aurora', 30000);
+    if (!d.pts?.length) throw new Error('vacío');
+    const sets = [[], [], []];
+    for (const [lat, lng, p] of d.pts) sets[p < 20 ? 0 : p < 45 ? 1 : 2].push({ lat, lng, alt: .012 + p / 3000 });
+    ['#1f8f5a', '#2bff88', '#b6ffd6'].forEach((c, k) => { sets[k].color = c; sets[k].size = TOUCH ? (k + 1.6) : (k + 2); });
+    S.auroraSets = sets; S.aurora = d; S.upd.auroras = Date.now();
+    renderParticles(true); afterData();
+  } catch (e) { console.warn('auroras', e); }
+}
+
+// ---------- Viento del planeta (Open-Meteo, grilla de 10°) ----------
+const windColor = v => v < 10 ? '#6fa8ff' : v < 20 ? '#8fe3ff' : v < 35 ? '#e8f6ff' : v < 55 ? '#ffe08a' : '#ff8f6b';
+function windAt(W, lat, lng) {
+  const r = Math.max(0, Math.min(W.rows - 1.001, (lat - W.lat0) / W.step)), c = (((lng - W.lng0) / W.step) % W.cols + W.cols) % W.cols;
+  const r0 = Math.floor(r), c0 = Math.floor(c), fr = r - r0, fc = c - c0, c1 = (c0 + 1) % W.cols, r1 = Math.min(W.rows - 1, r0 + 1);
+  const uv = (ri, ci) => { const [sp, dir] = W.g[ri * W.cols + ci], t = (dir + 180) * Math.PI / 180; return [sp * Math.sin(t), sp * Math.cos(t)]; };
+  const a = uv(r0, c0), b = uv(r0, c1), cc = uv(r1, c0), d = uv(r1, c1);
+  const u = (a[0] * (1 - fc) + b[0] * fc) * (1 - fr) + (cc[0] * (1 - fc) + d[0] * fc) * fr, v = (a[1] * (1 - fc) + b[1] * fc) * (1 - fr) + (cc[1] * (1 - fc) + d[1] * fc) * fr;
+  return [u, v];
+}
+async function loadWind() {
+  try {
+    const W = await getJSON('/api/wind', 40000);
+    if (!W.g?.length) throw new Error('vacío');
+    S.wind = W; S.upd.viento = Date.now();
+    const paths = [], n = TOUCH ? 130 : 320;
+    for (let i = 0; i < n; i++) {
+      let lat = (Math.random() * 2 - 1) * 66, lng = Math.random() * 360 - 180, pts = [[lat, lng, .007]], sum = 0;
+      for (let k = 0; k < 18; k++) {
+        const [u, v] = windAt(W, lat, lng), sp = Math.hypot(u, v); if (sp < 2) break; sum += sp;
+        lat += v * .03; lng += u * .03 / Math.max(.25, Math.cos(lat * Math.PI / 180));
+        if (Math.abs(lat) > 72) break; if (lng > 180) lng -= 360; if (lng < -180) lng += 360;
+        if (Math.abs(lng - pts[pts.length - 1][1]) > 90) break;
+        pts.push([lat, lng, .007]);
+      }
+      if (pts.length < 5) continue;
+      const c = windColor(sum / (pts.length - 1));
+      paths.push({ pts, color: ['rgba(255,255,255,0)', c], stroke: null, wind: true, t: 2600 + Math.random() * 2600, g: Math.random() });
+    }
+    S.windPaths = paths;
+    // Récords del planeta según la grilla
+    let mx = null, hot = null, cold = null;
+    W.g.forEach((x, i) => { const la = W.lat0 + Math.floor(i / W.cols) * W.step, lo = W.lng0 + (i % W.cols) * W.step; if (!mx || x[0] > mx.v) mx = { v: x[0], lat: la, lng: lo }; if (!hot || x[2] > hot.v) hot = { v: x[2], lat: la, lng: lo }; if (!cold || x[2] < cold.v) cold = { v: x[2], lat: la, lng: lo }; });
+    S.windRec = { mx, hot, cold };
+    renderPaths(); afterData();
+  } catch (e) { console.warn('viento', e); }
+}
+const placeName = (lat, lng) => { const c = S.cities.map(c => [c, km(lat, lng, c.lat, c.lng)]).sort((a, b) => a[1] - b[1])[0]; return c && c[1] < 1200 ? `cerca de ${c[0].name}` : regionOf(lat, lng)?.[0] ? `sobre ${regionOf(lat, lng)[0]}` : Math.abs(lat) > 55 ? (lat < 0 ? 'sobre el océano Austral' : 'cerca del Ártico') : 'en medio del océano'; };
 
 // ---------- Datos: clima y aire de las ciudades (Open-Meteo) ----------
 async function loadWeather() {
@@ -513,6 +618,8 @@ function showDetail(d, quiet) {
       <div class="d-text">Da una vuelta a la Tierra cada 93 minutos: ve unos 16 amaneceres por día. La línea punteada verde muestra su órbita de los últimos y próximos 45 minutos.</div>`;
   } else if (d.kind === 'plane') {
     h = planeHTML(d);
+  } else if (d.kind === 'launch') {
+    h = launchHTML(d);
   } else if (d.kind === 'city') {
     h = cityHTML(d); loadCityExtra(d);
   } else if (d.kind === 'sun') {
@@ -611,7 +718,7 @@ async function loadCityExtra(c) {
 
 // ---------- Listas ----------
 const allItems = () => [...S.quakes.filter(q => q.mag >= 2.5), ...S.events, ...S.news];
-const findItem = id => id === 'iss' ? S.iss : id === 'sun' ? sunMarker : [...allItems(), ...S.quakes, ...S.cities, ...S.newsPins].find(x => x.id === id);
+const findItem = id => id === 'iss' ? S.iss : id === 'sun' ? sunMarker : [...allItems(), ...S.quakes, ...S.cities, ...S.newsPins, ...(S.launches || [])].find(x => x.id === id);
 function itemHTML(d) {
   if (d.kind === 'quake') return `<button class="item" data-id="${esc(d.id)}"><span class="ic" style="color:${magColor(d.mag)};background:${magColor(d.mag, .13)}">${d.mag.toFixed(1)}</span><span class="tx"><span class="t1">${esc(dirES(d.place))}</span><span class="t2"><span>Sismo · ${Math.round(d.depth)} km prof.</span><span>${ago(d.time)}</span></span></span></button>`;
   if (d.kind === 'event') return `<button class="item" data-id="${esc(d.id)}"><span class="ic">${d.icon}</span><span class="tx"><span class="t1">${esc(d.title)}</span><span class="t2"><span>${esc(d.catName)}</span><span>${ago(d.time)}</span></span></span></button>`;
@@ -644,7 +751,7 @@ function renderCities() {
       <span class="wx">${c.temp != null ? `${ic} ${Math.round(c.temp)}°` : '…'}</span><span class="tm" data-tz="${c.tz}">${cityTime(c.tz)}<small>${new Date().toLocaleDateString('es-AR', { timeZone: c.tz, weekday: 'short' })}</small></span></button>`;
   }).join('');
 }
-$('#stats').addEventListener('click', e => { const b = e.target.closest('[data-plane]'); if (b) { const p = S.planes.find(x => x.id === b.dataset.plane); if (p) { if (!L.vuelos.on) toggleLayer('vuelos', true); select(p); } } });
+$('#stats').addEventListener('click', e => { const it = e.target.closest('[data-id]'); if (it) { select(findItem(it.dataset.id)); return; } const b = e.target.closest('[data-plane]'); if (b) { const p = S.planes.find(x => x.id === b.dataset.plane); if (p) { if (!L.vuelos.on) toggleLayer('vuelos', true); select(p); } } });
 $('.sortbar').onclick = e => { const s = e.target.dataset.sort; if (!s) return; S.citySort = s; document.querySelectorAll('.sortbar button').forEach(b => b.classList.toggle('active', b === e.target)); renderCities(); };
 
 function renderStats() {
@@ -655,7 +762,15 @@ function renderStats() {
   const night = S.cities.filter(c => c.isDay === 0).length, hot = [...S.cities].filter(c => c.temp != null).sort((a, b) => b.temp - a.temp), dirty = [...S.cities].filter(c => c.aqi != null).sort((a, b) => b.aqi - a.aqi)[0];
   const kp = S.kp?.kp, aur = kp == null ? '—' : kp >= 7 ? 'Tormenta geomagnética fuerte: auroras visibles lejos de los polos' : kp >= 5 ? 'Tormenta geomagnética: buenas auroras en latitudes altas' : kp >= 4 ? 'Actividad alta: auroras posibles cerca de los polos' : 'Tranquilo: auroras solo en zonas polares';
   const reg = planeRegions();
-  $('#stats').innerHTML = `
+  const wr = S.windRec;
+  $('#stats').innerHTML = `${spaceHTML()}
+    ${wr ? `<div class="section-title">🌍 Récords del planeta ahora</div><div class="stat-grid">
+      <div class="stat"><div class="k">🌬️ Viento más fuerte</div><div class="v">${wr.mx.v} km/h</div><div class="s">${esc(placeName(wr.mx.lat, wr.mx.lng))}</div></div>
+      <div class="stat"><div class="k">🔥 Lo más caliente</div><div class="v">${wr.hot.v}°</div><div class="s">${esc(placeName(wr.hot.lat, wr.hot.lng))}</div></div>
+      <div class="stat"><div class="k">🥶 Lo más frío</div><div class="v">${wr.cold.v}°</div><div class="s">${esc(placeName(wr.cold.lat, wr.cold.lng))}</div></div>
+      ${S.aurora ? `<div class="stat"><div class="k">🌌 Chance de aurora</div><div class="v">${S.aurora.north}% / ${S.aurora.south}%</div><div class="s">polo norte / polo sur</div></div>` : ''}
+    </div>` : ''}
+    <div class="section-title">📊 La Tierra en números</div>
     <div class="stat-grid">
       <div class="stat"><div class="k">Sismos · últimas 24 h</div><div class="v">${fmt(q24.length)}</div><div class="s">${wk.length} de M4.5+ en la semana</div></div>
       <div class="stat"><div class="k">El más fuerte hoy</div><div class="v" style="color:${top ? magColor(top.mag) : 'inherit'}">${top ? 'M ' + top.mag.toFixed(1) : '—'}</div><div class="s">${top ? esc(dirES(top.place)).slice(0, 48) : ''}</div></div>
@@ -712,6 +827,19 @@ function layerInfo(k) {
       const big = S.events.find(e => ['severeStorms', 'volcanoes', 'floods'].includes(e.cat)) || S.events[0];
       return { n: S.events.length, where: S.events.length ? Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k}: ${v}`).join(' · ') : 'Buscando eventos…', go: big ? 'Ir' : '', act: () => select(big) };
     }
+    case 'cohetes': {
+      const nl = (S.launches || []).find(l => Date.parse(l.net) > Date.now());
+      return { n: (S.launches || []).length, label: 'próximos', where: nl ? `El próximo: ${nl.rocket} desde ${nl.place.split(',')[0] || nl.pad} · ${cdText(nl.net)}` : 'Buscando lanzamientos…', go: nl ? 'Ir' : '', act: () => select(nl) };
+    }
+    case 'auroras': {
+      const a = S.aurora;
+      const best = a ? a.pts.reduce((m, p) => p[2] > m[2] ? p : m, a.pts[0]) : null;
+      return { n: null, where: a ? `Chance máxima ahora: ${a.north}% en el norte · ${a.south}% en el sur${Math.max(a.north, a.south) >= 50 ? ' · ¡hay tormenta solar!' : ''}` : 'Mirando el Sol…', go: best ? 'Ir' : '', act: () => { closeDetail(); fly(best[0], best[1], 1.6); toast(`🌌 Auroras: el verde más brillante es donde hay más chances de verlas ahora (${best[2]}%)`); } };
+    }
+    case 'viento': {
+      const w = S.windRec;
+      return { n: null, where: w ? `Lo más fuerte ahora: ${w.mx.v} km/h ${placeName(w.mx.lat, w.mx.lng)}` : 'Midiendo el viento…', go: w ? 'Ir' : '', act: () => { closeDetail(); fly(w.mx.lat, w.mx.lng, 1.5); toast(`🌬️ ${w.mx.v} km/h de viento ${placeName(w.mx.lat, w.mx.lng)}`); } };
+    }
     case 'noticias': {
       const top = [...S.newsPins].sort((a, b) => b.list.length - a.list.length);
       return { n: S.news.length, where: top.length ? `En ${top.length} países · más en ${top.slice(0, 3).map(p => flag(p.country.cc) + ' ' + p.country.name).join(', ')}` : 'Buscando noticias…', go: top.length ? 'Ir' : '', act: () => select(top[0]) };
@@ -729,11 +857,11 @@ function layerInfo(k) {
   }
   return { n: null, where: '' };
 }
-const UPD_KEY = { vuelos: 'vuelos', barcos: 'barcos', sismos: 'sismos', eventos: 'eventos', noticias: 'noticias', iss: 'iss', sats: 'sats', ciudades: 'ciudades' };
+const UPD_KEY = { cohetes: 'cohetes', auroras: 'auroras', viento: 'viento', vuelos: 'vuelos', barcos: 'barcos', sismos: 'sismos', eventos: 'eventos', noticias: 'noticias', iss: 'iss', sats: 'sats', ciudades: 'ciudades' };
 
 // ---------- Capas: panel izquierdo, botones rápidos y menú de 3 puntitos ----------
 function renderLayerUI() {
-  const counts = { sismos: S.quakes.length, eventos: S.events.length, noticias: S.news.filter(n => n.country).length, vuelos: planesRaw.length, iss: S.iss ? 1 : 0, sats: SATS.rec.length, barcos: SHIPS.length, ciudades: S.cities.length };
+  const counts = { cohetes: (S.launches || []).length, sismos: S.quakes.length, eventos: S.events.length, noticias: S.news.filter(n => n.country).length, vuelos: planesRaw.length, iss: S.iss ? 1 : 0, sats: SATS.rec.length, barcos: SHIPS.length, ciudades: S.cities.length };
   $('#layers').innerHTML = Object.entries(L).map(([k, l]) => `<button class="layer ${l.on ? 'on' : ''}" data-l="${k}" style="color:${l.color}"><span class="sw"></span><span style="color:var(--text)">${l.name}</span><span class="cnt">${counts[k] != null ? fmt(counts[k]) : ''}</span><span class="tg"></span></button>`).join('');
   $('#quick').innerHTML = Object.entries(L).filter(([k]) => k !== 'dia').map(([k, l]) => `<button class="qchip ${l.on ? 'on' : ''}" data-l="${k}" style="--c:${l.color}">${l.icon} ${l.short}${counts[k] ? ` <b>${counts[k] > 999 ? (counts[k] / 1000).toFixed(1).replace('.0', '') + 'k' : counts[k]}</b>` : ''}</button>`).join('') + `<button class="qchip sky" data-sky="1">⭐ Cielo</button><button class="qchip sky" data-ar="1">🔭 Apuntar</button><button class="qchip more" data-more="1">⋯ Más</button>`;
   if (!$('#sheet').hidden) renderSheet();
@@ -827,6 +955,9 @@ function renderTicker() {
   for (const e of S.events.filter(e => e.cat !== 'wildfires').slice(0, 5)) t.push(`<button data-id="${esc(e.id)}"><b>${e.icon}</b> ${esc(e.title)}</button>`);
   if (planesRaw.length) t.push(`<button><b style="color:var(--plane)">✈</b> ${fmt(planesRaw.length)} aviones en el aire ahora</button>`);
   if (SHIPS.length) t.push(`<button><b style="color:var(--ship)">🚢</b> ${fmt(SHIPS.length)} barcos en el Báltico</button>`);
+  const nl = (S.launches || []).find(l => Date.parse(l.net) > Date.now()); if (nl) t.unshift(`<button data-id="${esc(nl.id)}"><b style="color:#ff8fd1">🚀</b> ${esc(nl.rocket)} despega en <span data-cd="${esc(nl.net)}">${cdText(nl.net)}</span></button>`);
+  if (S.people?.length) t.push(`<button><b>👨‍🚀</b> Ahora hay ${S.people.length} personas en el espacio</button>`);
+  if (S.asteroids?.[0]) t.push(`<button><b>☄️</b> El asteroide ${esc(S.asteroids[0].name)} pasa a ${String(S.asteroids[0].lunar).replace('.', ',')} distancias lunares</button>`);
   if (t.length) $('#ticker').innerHTML = t.join('');
 }
 $('#ticker').onclick = e => { const b = e.target.closest('[data-id]'); if (b) select(findItem(b.dataset.id)); };
@@ -841,11 +972,15 @@ function tickCounters() {
   $('#c-co2').textContent = fmt(sd * 37.8e9 / (YR / 1000));
   $('#c-orbits').textContent = (sd / 5556).toFixed(2);
 }
+let launchWarned = store.get('avisoCohete', '');
 function tickClocks() {
   const d = new Date();
+  document.querySelectorAll('[data-cd]').forEach(el => { el.textContent = el.dataset.cds ? cdShort(el.dataset.cd) : cdText(el.dataset.cd); });
+  const nx = (S.launches || []).find(l => { const ms = Date.parse(l.net) - Date.now(); return ms > 0 && ms < 15 * 6e4; });
+  if (nx && launchWarned !== nx.id) { launchWarned = nx.id; store.set('avisoCohete', nx.id); toast(`🚀 ¡En menos de 15 minutos despega ${nx.rocket}! Tocá el cohete en el globo para ver la transmisión`); }
   $('#clock-utc').textContent = d.toLocaleTimeString('es-AR', { timeZone: 'UTC', hour12: false });
   $('#clock-local').textContent = d.toLocaleTimeString('es-AR', { hour12: false });
-  document.querySelectorAll('#cities .tm[data-tz]').forEach(el => { el.firstChild.textContent = cityTime(el.dataset.tz); });
+  if ($('#pane-ciudades').classList.contains('active') && (!SMALL() || $('#right').classList.contains('open'))) document.querySelectorAll('#cities .tm[data-tz]').forEach(el => { el.firstChild.textContent = cityTime(el.dataset.tz); });
 }
 
 let afterT;
@@ -961,7 +1096,8 @@ function skyCompute(A, opt = {}) {
   const scale = SATS.total && SATS.rec.length ? SATS.total / SATS.rec.length : 1;
   // Próximo paso de la Estación Espacial
   let pass = null; const iss = SATS.rec.find(r => /ZARYA/.test(r.name || ''));
-  if (iss && !opt.noPass) {
+  if (iss && !opt.noPass && S.passCache && S.passCache.key === o.lat + ',' + o.lng && Date.now() - S.passCache.at < 600e3 && (!S.passCache.pass || S.passCache.pass.end > now)) pass = S.passCache.pass;
+  else if (iss && !opt.noPass) {
     const sunVec = A.GeoVector(A.Body.Sun, now, true), sl = Math.hypot(sunVec.x, sunVec.y, sunVec.z), su = [sunVec.x / sl, sunVec.y / sl, sunVec.z / sl];
     let cur = null;
     for (let t = 0; t < 36 * 3600 && !pass; t += 20) {
@@ -975,6 +1111,7 @@ function skyCompute(A, opt = {}) {
       } else if (cur) { pass = cur; }
     }
     if (pass) { const se = A.Equator(A.Body.Sun, pass.start, obs, true, true), sh = A.Horizon(pass.start, obs, se.ra, se.dec, 'normal'); pass.dark = sh.altitude < -6; pass.visible = pass.dark && pass.lit; }
+    S.passCache = { key: o.lat + ',' + o.lng, at: Date.now(), pass };
   }
   const set = A.SearchRiseSet(A.Body.Sun, obs, -1, now, 1), rise = A.SearchRiseSet(A.Body.Sun, obs, +1, now, 1);
   return { objs, sats, scale, sun, moon, pass, cat, sunset: set?.date, sunrise: rise?.date, time: now };
@@ -1086,6 +1223,9 @@ every(900e3, loadWeather);
 every(1800e3, loadKp);
 every(3600e3, loadWiki);
 every(6 * 3600e3, loadSats);
+every(1800e3, loadSpace);
+every(600e3, loadAurora);
+every(3600e3, loadWind);
 every(30e3, () => { updateSun(); if (L.dia.on) renderHtml(); });
 every(TOUCH ? 4e3 : 2e3, tickParticles);
 every(60e3, () => { renderFeed(); renderTicker(); renderLayerUI(); });
