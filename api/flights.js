@@ -12,18 +12,18 @@ const ZONES = [
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 export default async function handler(req, res) {
-  const end = Date.now() + 45000, seen = new Map();
+  const end = Date.now() + 54000, seen = new Map();
   const get = async ([la, lo]) => {
     for (let i = 0; i < 3 && Date.now() < end; i++) {
       try {
         const r = await fetch(`https://api.adsb.lol/v2/lat/${la}/lon/${lo}/dist/250`, { headers: { 'User-Agent': 'PlanetaEnVivo/1.1' }, signal: AbortSignal.timeout(10000) });
-        if (r.status === 429) { await sleep(800 * (i + 1)); continue; }
+        if (r.status === 429) { await sleep(1500 * (i + 1)); continue; }
         return r.ok ? (await r.json()).ac || [] : [];
       } catch { await sleep(300); }
     }
     return [];
   };
-  // De a 6 zonas en paralelo para no saturar la API
+  // De a 3 zonas en paralelo: la API gratuita corta si se le pide muy rápido
   const queue = [...ZONES];
   const worker = async () => {
     while (queue.length && Date.now() < end) {
@@ -33,7 +33,7 @@ export default async function handler(req, res) {
       }
     }
   };
-  await Promise.all(Array.from({ length: 6 }, worker));
+  await Promise.all(Array.from({ length: 3 }, worker));
   // [lat, lng, altura (m), rumbo (°), velocidad (m/s), vuelo, país, modelo]
   const states = [...seen.values()].map(a => [
     +a.lat.toFixed(3), +a.lon.toFixed(3),
