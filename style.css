@@ -394,3 +394,30 @@ button.stat:hover{border-color:#5ce1ff55;background:#5ce1ff0c}
 .gd-btns{display:flex;justify-content:space-between;align-items:center}
 .gd-skip{color:var(--muted);font-size:14px;padding:10px}
 .gd-btns .cp-btn{margin:0}
+
+/* Resumen */
+.summary{margin:2px 2px 12px;padding:12px 12px 6px;border-radius:14px;background:linear-gradient(135deg,#5ce1ff12,#b48cff12);border:1px solid #5ce1ff30}
+.summary:empty{display:none}
+.sm-h{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between}
+.sm-h span{color:var(--muted);font-weight:400;letter-spacing:.04em;text-transform:none}
+.sm-it{display:flex;gap:9px;padding:6px 4px;border-radius:9px;font-size:13.5px;line-height:1.45;color:#d6e2f7;text-align:left;width:100%}
+.sm-it:hover{background:#ffffff0a}
+.sm-it>span:first-child{flex:none;width:20px;text-align:center}
+.sm-it b{color:#fff}
+/* Repetición */
+.replay{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:25;width:min(560px,calc(100% - 20px));padding:14px 16px;border-radius:18px;background:var(--glass2);border:1px solid #5ce1ff44;backdrop-filter:blur(16px);box-shadow:0 20px 60px #000a;animation:rise .3s}
+.replay[hidden]{display:none}
+.rp-top{display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.rp-top .detail-close{position:static}
+.rp-date{font-size:26px;font-weight:700;margin-top:4px;color:#fff;text-transform:capitalize}
+.rp-bar{height:6px;border-radius:4px;background:#ffffff15;margin-top:8px;overflow:hidden}
+.rp-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffe066,#ff4d4d,#8e1bff)}
+.rp-stats{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:8px;font-size:13px;color:#d6e2f7;flex-wrap:wrap}
+.rp-stats b{color:#fff}
+.rp-note{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4}
+body.replaying .right,body.replaying .left,body.replaying .quick{opacity:.25;pointer-events:none;transition:opacity .3s}
+.desk-only{}
+@media (max-width:900px),(hover:none){.desk-only{display:none!important}}
+.gd-keys{margin-top:10px;font-size:13px!important;color:var(--muted)!important}
+kbd{font-family:var(--mono);font-size:11px;padding:1px 6px;border-radius:5px;border:1px solid #ffffff33;background:#ffffff10;color:#fff}
+@media (max-width:900px){ .replay{bottom:calc(80px + var(--sab))} }

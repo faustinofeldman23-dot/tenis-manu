@@ -86,6 +86,7 @@
   </nav>
   <div class="tab-body">
     <div class="pane active" id="pane-ahora">
+      <div id="summary" class="summary"></div>
       <div class="filters" id="feed-filters"></div>
       <div class="feed" id="feed"></div>
     </div>
@@ -135,7 +136,18 @@
   <button id="btn-rotate" title="Girar el planeta" class="on">⟳ Girar</button>
   <button id="btn-home" title="Volver a la vista general">⌂</button>
   <button id="btn-compass" title="Brújula">🧭</button>
+  <button id="btn-replay" title="Repetir los sismos de la semana">⏪</button>
+  <button id="btn-full" class="desk-only" title="Pantalla completa (F)">⛶</button>
   <button id="btn-help" title="¿Cómo se usa?">❔</button>
+</div>
+
+<!-- Repetición de la semana -->
+<div id="replay" class="replay" hidden>
+  <div class="rp-top"><b>⏪ Los sismos de la última semana</b><button class="detail-close" id="rp-close" aria-label="Cerrar">✕</button></div>
+  <div class="rp-date mono" id="rp-date">—</div>
+  <div class="rp-bar"><i id="rp-prog"></i></div>
+  <div class="rp-stats"><span id="rp-count">0 sismos</span><span id="rp-big">—</span><button class="chip" id="rp-play">❚❚ Pausa</button></div>
+  <div class="rp-note">Cada punto es un sismo que aparece en el momento en que pasó. Fijate cómo casi todos están sobre el «Cinturón de Fuego» del Pacífico.</div>
 </div>
 
 <!-- Guía de bienvenida -->
@@ -146,7 +158,7 @@
       <div class="gd-s"><div class="gd-ic">👆</div><h2>Mové y tocá</h2><p><b>Arrastrá</b> con un dedo para girar el mundo y <b>pellizcá</b> para acercarte. <b>Tocá</b> cualquier cosa (un avión, un sismo, una ciudad, un cohete) y te explicamos qué es.</p></div>
       <div class="gd-s"><div class="gd-ic">⋮</div><h2>Elegí qué ver</h2><p>Arriba tenés botones para <b>prender y apagar</b> cada cosa. En los <b>3 puntitos ⋮</b> te contamos qué es cada una, dónde hay y te llevamos ahí con «Ir».</p></div>
       <div class="gd-s"><div class="gd-ic">⭐</div><h2>Mirá el cielo</h2><p>En <b>«Cielo»</b> ves qué estrellas, planetas y <b>lluvias de estrellas</b> hay sobre tu ciudad. Con <b>«🔭 Apuntar»</b> levantás el celu al cielo y te dice qué estás mirando.</p></div>
-      <div class="gd-s"><div class="gd-ic">📋</div><h2>Todo explicado</h2><p>Deslizá el <b>panel de abajo</b> para ver lo último que pasó, noticias, ciudades y récords del planeta. Si te perdés, tocá <b>❔</b> y volvés a ver esta guía.</p></div>
+      <div class="gd-s"><div class="gd-ic">📋</div><h2>Todo explicado</h2><p>Deslizá el <b>panel de abajo</b> para ver lo último que pasó, noticias, ciudades y récords del planeta. Si te perdés, tocá <b>❔</b> y volvés a ver esta guía.</p><p class="desk-only gd-keys">En la compu: <kbd>Espacio</kbd> tour · <kbd>F</kbd> pantalla completa · <kbd>/</kbd> buscar · <kbd>H</kbd> volver · <kbd>R</kbd> girar · <kbd>S</kbd> semana de sismos · <kbd>C</kbd> cielo</p></div>
     </div>
     <div class="gd-dots" id="gd-dots"></div>
     <div class="gd-btns"><button class="gd-skip" id="gd-skip">Saltar</button><button class="cp-btn" id="gd-next">Siguiente</button></div>

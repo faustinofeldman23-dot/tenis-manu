@@ -1,5 +1,5 @@
 import Globe from 'https://esm.sh/globe.gl@2.46.2?deps=three@0.187.0';
-import { ShaderMaterial, TextureLoader, Vector2 } from 'https://esm.sh/three@0.187.0';
+import { ShaderMaterial, TextureLoader, Vector2, SphereGeometry, Mesh, SRGBColorSpace } from 'https://esm.sh/three@0.187.0';
 import * as solar from 'https://esm.sh/solar-calculator@0.3.0';
 import { CITIES, COUNTRIES, flag } from './data.js';
 import { twoline2satrec, propagate, gstime, eciToGeodetic, degreesLat, degreesLong, ecfToLookAngles, eciToEcf } from 'https://esm.sh/satellite.js@5.0.0';
@@ -30,6 +30,7 @@ const L = {
   eventos: { on: true, name: 'Incendios, tormentas y volcanes', short: 'Naturaleza', icon: '🔥', color: '#ffb347' },
   cohetes: { on: true, name: 'Lanzamientos de cohetes', short: 'Cohetes', icon: '🚀', color: '#ff8fd1' },
   auroras: { on: true, name: 'Auroras en vivo', short: 'Auroras', icon: '🌌', color: '#4dff9a' },
+  nubes: { on: true, name: 'Nubes en vivo', short: 'Nubes', icon: '☁️', color: '#dfe8ff' },
   viento: { on: true, name: 'Viento del planeta', short: 'Viento', icon: '🌬️', color: '#9fd8ff' },
   noticias: { on: true, name: 'Noticias', short: 'Noticias', icon: '📰', color: '#b48cff' },
   iss: { on: true, name: 'Estación Espacial', short: 'ISS', icon: '🛰️', color: '#a6ff6b' },
@@ -40,7 +41,7 @@ const L = {
 // Recordar qué capas dejó prendidas cada uno
 const saved = store.get('capas', null);
 if (saved) for (const k in saved) if (L[k]) L[k].on = !!saved[k];
-const LAYER_DESC = {"vuelos": "Cada puntito es un avión volando ahora. Naranja: despegando o aterrizando · amarillo: subiendo · blanco: en lo alto. Tocá uno para ver el vuelo.", "barcos": "Barcos con transmisor (AIS) en el mar Báltico, al norte de Europa. Es la única zona con datos abiertos y gratis.", "sismos": "Columnas donde tembló en la última semana. Más alta y violeta = más fuerte. Los anillos son los sismos de las últimas horas.", "eventos": "Puntos naranjas = incendios. 🌀 tormentas y huracanes (la línea es su recorrido), 🌋 volcanes activos. Datos de la NASA.", "cohetes": "Bases desde donde va a despegar un cohete, con la cuenta regresiva. Tocá el cohete para ver la misión y la transmisión.", "auroras": "Anillo verde en los polos: donde hay chances de ver auroras ahora. Más brillante = más chances.", "viento": "Las líneas que fluyen muestran hacia dónde sopla el viento. Celeste: suave · blanco: fuerte · amarillo/naranja: muy fuerte.", "noticias": "Puntos violetas en los países que aparecen en las noticias de las últimas horas.", "iss": "La Estación Espacial, donde viven astronautas. Da una vuelta a la Tierra cada 93 minutos. La línea punteada es su órbita.", "sats": "Satélites funcionando ahora (Starlink, GPS, del clima…). Se mueven en tiempo real.", "ciudades": "Las grandes ciudades con su hora, clima y calidad del aire. Tocá una para ver todo.", "dia": "La sombra muestra dónde es de noche ahora. Las luces son las ciudades vistas desde el espacio. ☀️ marca dónde el Sol está justo arriba."};
+const LAYER_DESC = {"nubes": "Nubes reales vistas por satélites meteorológicos, actualizadas cada 3 horas. Del lado de la noche se ven oscuras.", "vuelos": "Cada puntito es un avión volando ahora. Naranja: despegando o aterrizando · amarillo: subiendo · blanco: en lo alto. Tocá uno para ver el vuelo.", "barcos": "Barcos con transmisor (AIS) en el mar Báltico, al norte de Europa. Es la única zona con datos abiertos y gratis.", "sismos": "Columnas donde tembló en la última semana. Más alta y violeta = más fuerte. Los anillos son los sismos de las últimas horas.", "eventos": "Puntos naranjas = incendios. 🌀 tormentas y huracanes (la línea es su recorrido), 🌋 volcanes activos. Datos de la NASA.", "cohetes": "Bases desde donde va a despegar un cohete, con la cuenta regresiva. Tocá el cohete para ver la misión y la transmisión.", "auroras": "Anillo verde en los polos: donde hay chances de ver auroras ahora. Más brillante = más chances.", "viento": "Las líneas que fluyen muestran hacia dónde sopla el viento. Celeste: suave · blanco: fuerte · amarillo/naranja: muy fuerte.", "noticias": "Puntos violetas en los países que aparecen en las noticias de las últimas horas.", "iss": "La Estación Espacial, donde viven astronautas. Da una vuelta a la Tierra cada 93 minutos. La línea punteada es su órbita.", "sats": "Satélites funcionando ahora (Starlink, GPS, del clima…). Se mueven en tiempo real.", "ciudades": "Las grandes ciudades con su hora, clima y calidad del aire. Tocá una para ver todo.", "dia": "La sombra muestra dónde es de noche ahora. Las luces son las ciudades vistas desde el espacio. ☀️ marca dónde el Sol está justo arriba."};
 const saveLayers = () => store.set('capas', Object.fromEntries(Object.entries(L).map(([k, l]) => [k, l.on])));
 
 const EV = { wildfires: ['🔥', 'Incendio'], severeStorms: ['🌀', 'Tormenta'], volcanoes: ['🌋', 'Volcán'], seaLakeIce: ['🧊', 'Hielo marino'], floods: ['🌊', 'Inundación'], drought: ['🏜️', 'Sequía'], dustHaze: ['🌫️', 'Polvo y humo'], earthquakes: ['〰️', 'Sismo'], landslides: ['⛰️', 'Deslizamiento'], manmade: ['🏭', 'Origen humano'], snow: ['❄️', 'Nevada'], tempExtremes: ['🌡️', 'Temperatura extrema'], waterColor: ['💧', 'Color del agua'] };
@@ -215,6 +216,42 @@ resize();
 new TextureLoader().loadAsync(IMG + 'earth-blue-marble.jpg').then(t => { material.uniforms.dayTexture.value = t; return new TextureLoader().loadAsync(IMG + 'earth-night.jpg'); })
   .then(t => { material.uniforms.nightTexture.value = t; setTimeout(() => $('#loader').classList.add('gone'), 400); })
   .catch(() => $('#loader').classList.add('gone'));
+// ---------- Nubes en vivo ----------
+// Una esfera apenas más grande que la Tierra con la foto satelital de las nubes. Usa la misma
+// posición del Sol que el globo: de día son blancas y de noche se oscurecen.
+const cloudMat = new ShaderMaterial({
+  uniforms: { tex: { value: null }, sunPosition: material.uniforms.sunPosition, globeRotation: material.uniforms.globeRotation, dayOnly: material.uniforms.dayOnly, opacity: { value: 0 } },
+  vertexShader: shader.vertexShader,
+  fragmentShader: `#define PI 3.141592653589793
+    uniform sampler2D tex; uniform vec2 sunPosition; uniform vec2 globeRotation; uniform float dayOnly; uniform float opacity;
+    varying vec3 vNormal; varying vec2 vUv;
+    float toRad(in float a){ return a * PI / 180.0; }
+    vec3 P2C(in vec2 c){ float th = toRad(90.0 - c.x); float ph = toRad(90.0 - c.y); return vec3(sin(ph)*cos(th), cos(ph), sin(ph)*sin(th)); }
+    void main(){
+      float iLon = toRad(globeRotation.x); float iLat = -toRad(globeRotation.y);
+      mat3 rX = mat3(1,0,0, 0,cos(iLat),-sin(iLat), 0,sin(iLat),cos(iLat));
+      mat3 rY = mat3(cos(iLon),0,sin(iLon), 0,1,0, -sin(iLon),0,cos(iLon));
+      float k = dot(normalize(vNormal), normalize(rX * rY * P2C(sunPosition)));
+      float day = max(smoothstep(-0.15, 0.25, k), dayOnly);
+      float a = smoothstep(0.08, 0.75, texture2D(tex, vUv).r);
+      gl_FragColor = vec4(mix(vec3(0.05, 0.07, 0.13), vec3(1.0), day), a * opacity * (0.28 + 0.72 * day));
+    }`,
+  transparent: true, depthWrite: false,
+});
+const clouds = new Mesh(new SphereGeometry(world.getGlobeRadius() * 1.007, 96, 64), cloudMat);
+clouds.rotation.y = -Math.PI / 2; clouds.visible = false;
+world.scene().add(clouds);
+let cloudFade = 0;
+async function loadClouds() {
+  try {
+    const t = await new TextureLoader().loadAsync('/api/clouds?size=' + (TOUCH ? 2048 : 4096));
+    const old = cloudMat.uniforms.tex.value; cloudMat.uniforms.tex.value = t; old?.dispose?.();
+    S.upd.nubes = Date.now(); renderClouds();
+    if (!cloudFade) { cloudFade = 1; const t0 = performance.now(); const f = n => { const k = Math.min(1, (n - t0) / 1500); cloudMat.uniforms.opacity.value = .88 * k; if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+  } catch (e) { console.warn('nubes', e); }
+}
+const renderClouds = () => { clouds.visible = L.nubes.on && !!cloudMat.uniforms.tex.value; };
+
 const updateSun = () => { material.uniforms.sunPosition.value.set(...sunPosAt(Date.now())); };
 updateSun();
 
@@ -247,10 +284,12 @@ function renderHtml() {
   world.htmlElementsData(h);
 }
 function renderQuakes() {
+  if (RP.on) return;
   world.pointsData([...(L.sismos.on ? S.quakes : []), ...(L.eventos.on ? S.fires : [])]);
   renderRings();
 }
 function renderRings() {
+  if (RP.on) return;
   const now = Date.now(), rings = [];
   if (L.sismos.on) for (const q of S.quakes) if ((q.mag >= 4.5 && now - q.time < 864e5) || (!TOUCH && q.mag >= 2.5 && now - q.time < 2 * 3600e3)) {
     if (TOUCH && rings.length >= 14) break;
@@ -274,7 +313,7 @@ function renderPaths() {
   }
   world.pathsData(p);
 }
-const renderAll = () => { renderHtml(); renderQuakes(); renderPaths(); renderParticles(true); material.uniforms.dayOnly.value = L.dia.on ? 0 : 1; renderLayerUI(); };
+const renderAll = () => { renderClouds(); renderHtml(); renderQuakes(); renderPaths(); renderParticles(true); material.uniforms.dayOnly.value = L.dia.on ? 0 : 1; renderLayerUI(); };
 
 // Toques en el globo: en el celu los marcadores no capturan el dedo (para que arrastrar no se trabe),
 // así que el toque busca el marcador más cercano en pantalla.
@@ -923,7 +962,7 @@ document.querySelector('.sheet-actions').onclick = e => {
   saveLayers(); renderAll();
   if (a === 'lite') toast('Modo liviano: menos cosas en pantalla, el globo va más fluido');
 };
-addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#guide').hidden) closeGuide(); else if (!$('#ar').hidden) closeAR(); else if (!$('#compass').hidden) closeCompass(); else if (!$('#sheet').hidden) openSheet(false); else if (detailItem) closeDetail(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { if (RP.on) replayStop(); else if (!$('#guide').hidden) closeGuide(); else if (!$('#ar').hidden) closeAR(); else if (!$('#compass').hidden) closeCompass(); else if (!$('#sheet').hidden) openSheet(false); else if (detailItem) closeDetail(); } });
 
 // Aviso cortito
 let toastT;
@@ -1004,7 +1043,7 @@ function tickClocks() {
 }
 
 let afterT;
-function afterData() { clearTimeout(afterT); afterT = setTimeout(() => { renderFeed(); renderNews(); renderStats(); renderTicker(); renderLayerUI(); }, 200); }
+function afterData() { clearTimeout(afterT); afterT = setTimeout(() => { renderSummary(); renderFeed(); renderNews(); renderStats(); renderTicker(); renderLayerUI(); }, 200); }
 
 // ---------- Búsqueda ----------
 const sr = $('#search-results');
@@ -1255,6 +1294,7 @@ every(6 * 3600e3, loadSats);
 every(1800e3, loadSpace);
 every(600e3, loadAurora);
 every(3600e3, loadWind);
+every(3 * 3600e3, loadClouds);
 every(30e3, () => { updateSun(); if (L.dia.on) renderHtml(); });
 every(TOUCH ? 4e3 : 2e3, tickParticles);
 every(60e3, () => { renderFeed(); renderTicker(); renderLayerUI(); });
@@ -1604,6 +1644,91 @@ $('#btn-help').onclick = openGuide;
 $('#sheet-help').onclick = openGuide;
 (() => { let x0 = null; const el = $('#guide'); el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true }); el.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (dx < -50) guideShow(GD.i + 1); else if (dx > 50) guideShow(GD.i - 1); }, { passive: true }); })();
 if (!store.get('guiaVista', false)) setTimeout(() => { if ($('#loader').classList.contains('gone')) openGuide(); else setTimeout(openGuide, 2500); }, 3000);
+
+// ---------- Resumen: el planeta ahora en 30 segundos ----------
+function summaryHTML() {
+  const now = Date.now(), it = [];
+  const q24 = S.quakes.filter(q => now - q.time < 864e5), top = [...q24].sort((a, b) => b.mag - a.mag)[0];
+  if (q24.length) it.push(['🌍', `En las últimas 24 horas hubo <b>${fmt(q24.length)} sismos</b>${top ? `; el más fuerte fue de <b>magnitud ${top.mag.toFixed(1).replace('.', ',')}</b>, ${esc(dirES(top.place))}, ${ago(top.time)}` : ''}.`, top?.id]);
+  const st = S.events.filter(e => e.cat === 'severeStorms'), vo = S.events.filter(e => e.cat === 'volcanoes');
+  const nat = [st.length && `<b>${st.length} ${st.length > 1 ? 'tormentas o huracanes' : 'tormenta o huracán'}</b>`, vo.length && `<b>${vo.length} volcán${vo.length > 1 ? 'es' : ''}</b> en actividad`, S.fires.length && `<b>${S.fires.length} incendios</b>`].filter(Boolean);
+  if (nat.length) it.push(['🌀', `La NASA sigue ahora ${nat.join(', ').replace(/, ([^,]*)$/, ' y $1')}.`, (st[0] || vo[0])?.id]);
+  if (planesRaw.length) { const r = planeRegions(); it.push(['✈️', `Ahora vuelan <b>${fmt(planesRaw.length)} aviones</b> de los que seguimos${r[0] ? `, la mayoría sobre ${r[0].name}` : ''}. Tocá cualquiera para ver su vuelo.`, null]); }
+  const nl = (S.launches || []).find(l => Date.parse(l.net) > now);
+  if (nl) it.push(['🚀', `El próximo cohete, un <b>${esc(nl.rocket)}</b>, despega en <b data-cd="${esc(nl.net)}">${cdText(nl.net)}</b> desde ${esc(nl.place.split(',')[0] || nl.pad)}.`, nl.id]);
+  if (S.people?.length) it.push(['👨‍🚀', `Hay <b>${S.people.length} personas en el espacio</b>.${S.iss && S.issOver ? ` La Estación Espacial pasa ahora sobre <b>${esc(S.issOver)}</b>.` : ''}`, 'iss']);
+  if (S.windRec) it.push(['🌡️', `Lo más caliente del planeta: <b>${S.windRec.hot.v}°</b> ${esc(placeName(S.windRec.hot.lat, S.windRec.hot.lng))}. Lo más frío: <b>${S.windRec.cold.v}°</b> ${esc(placeName(S.windRec.cold.lat, S.windRec.cold.lng))}.`, null]);
+  if (S.aurora) { const m = Math.max(S.aurora.north, S.aurora.south); it.push(['🌌', m >= 50 ? `<b>¡Hay tormenta solar!</b> Chance de auroras de hasta ${m}% cerca de los polos.` : `Chance de ver auroras: ${S.aurora.north}% cerca del polo norte y ${S.aurora.south}% cerca del polo sur.`, null]); }
+  const nm = (S.meteors || []).find(m => m.days >= 0) || (S.meteors || [])[0];
+  if (nm) it.push(['☄️', nm.active ? `<b>Lluvia de estrellas activa:</b> ${nm.name}${nm.days > 0 ? `, con el máximo en ${nm.days} días` : ''}.` : `Próxima lluvia de estrellas: <b>${nm.name}</b>, en ${nm.days} días.`, 'met']);
+  if (S.asteroids?.[0]) { const a = S.asteroids[0]; it.push(['☄️', `El asteroide <b>${esc(a.name)}</b> pasa a ${String(a.lunar).replace('.', ',')} veces la distancia a la Luna, a ${fmt(a.kms * 3600)} km/h. Pasa de largo.`, null]); }
+  if (!it.length) return '';
+  return `<div class="sm-h">📰 El planeta ahora, en 30 segundos <span>se actualiza solo</span></div>${it.map(([ic, t, id]) => `<button class="sm-it" ${id ? `data-sm="${esc(id)}"` : ''}><span>${ic}</span><span>${t}</span></button>`).join('')}`;
+}
+function renderSummary() { const h = summaryHTML(); const el = $('#summary'); if (el.innerHTML !== h) el.innerHTML = h; }
+$('#summary').addEventListener('click', e => {
+  const b = e.target.closest('[data-sm]'); if (!b) return;
+  const id = b.dataset.sm;
+  if (id === 'met') return openMeteors();
+  const it = findItem(id); if (it) select(it);
+});
+// Las lluvias de estrellas para el resumen se calculan en segundo plano
+setTimeout(() => loadAstro().then(A => { S.meteors = getMeteors(A); renderSummary(); }).catch(() => {}), 7000);
+
+// ---------- Repetir la semana de sismos ----------
+const RP = { on: false, paused: false, t0: 0, t1: 0, pos: 0, last: 0, raf: 0, dur: 32000 };
+function replayStart() {
+  if (!S.quakes.length) return toast('Todavía estamos cargando los sismos…');
+  closeDetail(); openSheet(false); if (SMALL()) setPanel(false);
+  if (tour.on) toggleTour(false);
+  RP.t1 = Date.now(); RP.t0 = RP.t1 - 7 * 864e5; RP.pos = 0; RP.on = true; RP.paused = false; RP.last = performance.now();
+  $('#replay').hidden = false; document.body.classList.add('replaying'); $('#rp-play').textContent = '❚❚ Pausa';
+  rotateWanted = true; ctr.autoRotate = true; ctr.autoRotateSpeed = 1.2;
+  world.pointOfView({ lat: 10, lng: 160, altitude: SMALL() ? 3 : 2.3 }, 1200);
+  cancelAnimationFrame(RP.raf); RP.raf = requestAnimationFrame(replayFrame);
+}
+function replayFrame(n) {
+  if (!RP.on) return;
+  RP.raf = requestAnimationFrame(replayFrame);
+  const dt = n - RP.last; RP.last = n;
+  if (!RP.paused) RP.pos = Math.min(1, RP.pos + dt / RP.dur);
+  if (n - (RP.drawn || 0) < 90 && RP.pos < 1) return; RP.drawn = n;
+  const t = RP.t0 + (RP.t1 - RP.t0) * RP.pos;
+  // Toda la semana tiene los de M4.5+; el último día también los chicos
+  const shown = S.quakes.filter(q => q.time <= t && q.time >= RP.t0 && (q.mag >= 4.5 || q.time > RP.t1 - 864e5));
+  world.pointsData(shown);
+  world.ringsData(shown.filter(q => t - q.time < 8 * 3600e3).map(q => { const c = magRGB(q.mag).join(','); return { lat: q.lat, lng: q.lng, r: 2 + q.mag * 1.3, speed: 2 + q.mag * .4, period: 1500, ring: k => `rgba(${c},${((1 - k) * .95).toFixed(2)})` }; }));
+  const big = shown.reduce((m, q) => !m || q.mag > m.mag ? q : m, null);
+  $('#rp-date').textContent = new Date(t).toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+  $('#rp-prog').style.width = (RP.pos * 100).toFixed(1) + '%';
+  $('#rp-count').innerHTML = `<b>${fmt(shown.length)}</b> sismos`;
+  $('#rp-big').innerHTML = big ? `Más fuerte: <b style="color:${magColor(big.mag)}">M${big.mag.toFixed(1)}</b> ${esc(dirES(big.place)).slice(0, 40)}` : '—';
+  if (RP.pos >= 1 && !RP.doneShown) { RP.doneShown = true; $('#rp-play').textContent = '↺ Otra vez'; RP.paused = true; }
+}
+function replayStop() {
+  RP.on = false; RP.doneShown = false; cancelAnimationFrame(RP.raf);
+  $('#replay').hidden = true; document.body.classList.remove('replaying');
+  ctr.autoRotateSpeed = 0.35; renderQuakes();
+}
+$('#btn-replay').onclick = () => RP.on ? replayStop() : replayStart();
+$('#rp-close').onclick = replayStop;
+$('#rp-play').onclick = () => { if (RP.pos >= 1) { RP.pos = 0; RP.doneShown = false; RP.paused = false; $('#rp-play').textContent = '❚❚ Pausa'; return; } RP.paused = !RP.paused; $('#rp-play').textContent = RP.paused ? '▶ Seguir' : '❚❚ Pausa'; };
+
+// ---------- Compu: pantalla completa y atajos de teclado ----------
+const toggleFull = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch {} };
+$('#btn-full').onclick = toggleFull;
+addEventListener('keydown', e => {
+  if (e.target.closest('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { e.preventDefault(); toggleTour(); }
+  else if (k === 'f') toggleFull();
+  else if (k === '/') { e.preventDefault(); $('#search').focus(); }
+  else if (k === 'h') $('#btn-home').click();
+  else if (k === 'r') $('#btn-rotate').click();
+  else if (k === 's') $('#btn-replay').click();
+  else if (k === 'c') openTab('cielo');
+  else if (k === '?') openGuide();
+});
 
 // ---------- Arranque ----------
 const sub = $('#loader-sub');
